@@ -1,0 +1,100 @@
+@{ ViewData["Title"] = "Chat web"; }
+<style>
+    .cw { display: flex; flex-wrap: wrap; gap: 12px; }
+    .cw-lista { flex: 1 1 220px; max-height: 70vh; overflow-y: auto; }
+    .cw-panel { flex: 3 1 320px; }
+    .cw-item { display: flex; gap: 6px; align-items: center; border-bottom: 1px solid #ddd; }
+    .cw-item.sel { background: #e8eef7; }
+    .cw-abrir { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 10px; cursor: pointer; font: inherit; }
+    .cw-abrir span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #666; }
+</style>
+<h1>Chat web</h1>
+<div class="cw">
+    <div class="tarjeta cw-lista" id="lista">Sin conversaciones.</div>
+    <div class="tarjeta cw-panel">
+        <strong id="con">Seleccione una conversación</strong>
+        <button type="button" class="btn btn-chico btn-peligro" id="cerrar" hidden>Cerrar chat</button>
+        <div class="chat-mensajes" id="mensajes"></div>
+        <form class="chat-envio" id="envio">
+            <input id="texto" maxlength="300" placeholder="Escriba su respuesta" autocomplete="off" disabled />
+            <button class="btn btn-principal" type="submit" disabled>Enviar</button>
+        </form>
+    </div>
+</div>
+<script>
+    // signalr.min.js SE CARGA AL FINAL DEL _Layout
+    document.addEventListener('DOMContentLoaded', function () {
+        window.chatReservaID = -1;   // EN ESTA PAGINA NO SE MUESTRA EL AVISO EMERGENTE DEL CHAT WEB
+        var $ = function (id) { return document.getElementById(id); };
+        var actual = null, chats = [], nuevos = {};
+        var hub = new signalR.HubConnectionBuilder().withUrl('/chatWebHub').withAutomaticReconnect().build();
+
+        function crear(tag, clase, texto) {
+            var e = document.createElement(tag);
+            e.className = clase;
+            e.textContent = texto;
+            return e;
+        }
+        // UNA SOLA FILA POR CONVERSACION, ESTILO WHATSAPP
+        function pintarLista() {
+            $('lista').textContent = chats.length ? '' : 'Sin conversaciones.';
+            chats.forEach(function (c) {
+                var fila = crear('div', 'cw-item' + (c.id === actual ? ' sel' : ''), '');
+                var b = crear('button', 'cw-abrir', '');
+                b.type = 'button';
+                b.appendChild(crear('strong', '', c.nombre + (nuevos[c.id] ? ' (' + nuevos[c.id] + ')' : '')));
+                b.appendChild(crear('span', '', c.ultimo));
+                b.onclick = function () { abrir(c.id); };
+                fila.appendChild(b);
+                fila.appendChild(crear('small', 'etiqueta ' + (c.cerrada ? 'etiqueta-off' : 'etiqueta-ok'), c.cerrada ? 'Cerrado' : 'Activo'));
+                if (c.cerrada) {
+                    var x = crear('button', 'btn btn-chico btn-claro', 'Eliminar');
+                    x.type = 'button';
+                    x.onclick = function () { hub.invoke('Eliminar', c.id); };
+                    fila.appendChild(x);
+                }
+                $('lista').appendChild(fila);
+            });
+            var sel = chats.find(function (c) { return c.id === actual; });
+            var abierto = !!sel && !sel.cerrada;
+            $('con').textContent = sel ? sel.nombre + (sel.cerrada ? ' (cerrado)' : '') : 'Seleccione una conversación';
+            $('texto').disabled = $('envio').querySelector('button').disabled = !abierto;
+            $('cerrar').hidden = !abierto;
+            if (!sel) { actual = null; $('mensajes').textContent = ''; }
+        }
+        function pintar(m) {
+            var d = crear('div', 'msg' + (m.esAsesor ? ' msg-propio' : ''), m.hora + ' ' + m.autor + ': ' + m.texto);
+            $('mensajes').appendChild(d);
+            $('mensajes').scrollTop = $('mensajes').scrollHeight;
+        }
+        async function abrir(id) {
+            actual = id;
+            delete nuevos[id];
+            var mensajes = await hub.invoke('Abrir', id);
+            if (id !== actual) return;
+            $('mensajes').textContent = '';
+            mensajes.forEach(pintar);
+            pintarLista();
+        }
+        function recibirLista(l) { chats = l; pintarLista(); }
+        async function entrar() {
+            recibirLista(await hub.invoke('Entrar'));
+            if (actual) abrir(actual);
+        }
+
+        hub.on('lista', recibirLista);
+        hub.on('mensaje', function (id, m) {
+            if (id === actual) pintar(m);
+            else if (!m.esAsesor) nuevos[id] = (nuevos[id] || 0) + 1;
+        });
+        hub.onreconnected(entrar);
+        $('cerrar').onclick = function () { hub.invoke('CerrarComoAsesor', actual); };
+        $('envio').onsubmit = async function (e) {
+            e.preventDefault();
+            if (!actual || !$('texto').value.trim()) return;
+            try { await hub.invoke('Responder', actual, $('texto').value); $('texto').value = ''; }
+            catch (err) { alert('No se pudo enviar el mensaje.'); }
+        };
+        hub.start().then(entrar);
+    });
+</script>

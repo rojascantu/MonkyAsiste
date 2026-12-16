@@ -6,7 +6,7 @@ namespace MonkyAsiste.UI.Models
     public class ReservaFormViewModel
     {
         // OPCIONES PERMITIDAS (CANAL COINCIDE CON EL CHECK DE LA BD)
-        public static readonly string[] Canales = { "WhatsApp", "Chat con asesor" };
+        public static readonly string[] Canales = { "WhatsApp", "Chat con asesor", "Web" };
         public static readonly string[] TiposServicio =
         {
             "Cita médica", "Terapia o rehabilitación", "Visita a hospital o centro médico",

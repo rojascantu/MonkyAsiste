@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using MonkyAsiste.Application.Services;
 using MonkyAsiste.Domain.Interfaces;
@@ -10,6 +11,22 @@ using MonkyAsiste.UI.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
+builder.Services.AddHostedService<ChatWebCierre>();   // CIERRA LOS CHATS WEB INACTIVOS
+
+// ANTI SPAM DEL FORMULARIO PUBLICO: MAXIMO 5 ENVIOS CADA 10 MINUTOS POR IP
+builder.Services.AddRateLimiter(opts =>
+{
+    opts.RejectionStatusCode = 429;
+    opts.AddPolicy("reservaWeb", ctx =>
+    {
+        // EN AZURE LA IP DEL VISITANTE LLEGA EN X-Forwarded-For (ULTIMO VALOR, A VECES CON PUERTO)
+        string ip = ctx.Request.Headers["X-Forwarded-For"].ToString().Split(',').Last().Trim();
+        if (System.Net.IPEndPoint.TryParse(ip, out var punto)) ip = punto.Address.ToString();
+        else ip = ctx.Connection.RemoteIpAddress?.ToString() ?? "";
+        return System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(ip, _ =>
+            new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) });
+    });
+});
 
 // AUTENTICACION POR COOKIE
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -105,16 +122,18 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseCors("ClientesApi"); // ENTRE UseRouting Y UseAuthentication
 app.UseAuthentication(); // QUIEN ERES (siempre antes de UseAuthorization)
 app.UseAuthorization();  // QUE PUEDES HACER
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Seguridad}/{action=Login}/{id?}");
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 // ENDPOINT DEL HUB (EL NAVEGADOR SE CONECTA A /monkyHub)
 app.MapHub<MonkyHub>("/monkyHub");
+app.MapHub<ChatWebHub>("/chatWebHub");   // CHAT PUBLICO DE LA LANDING
 
 // ENDPOINTS gRPC
 app.MapGrpcService<DisponibilidadGrpcService>();

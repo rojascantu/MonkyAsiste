@@ -1,0 +1,49 @@
+<style>
+    #chat { max-height: calc(100vh - 100px); overflow-y: auto; }
+    #bot { display: grid; gap: 6px; margin: 8px 0; font-size: .95rem; }
+    #botOpciones { display: flex; flex-wrap: wrap; gap: 6px; }
+    #botOpciones button { font: inherit; border: 1px solid #0B2D6B; border-radius: 16px; background: #fff; padding: 2px 10px; cursor: pointer; }
+    #botRespuesta { background: #E6F0FF; border-radius: 8px; padding: 8px; }
+</style>
+<div id="bot">
+    <div id="botOpciones"></div>
+    <form id="botForm"><input maxlength="150" placeholder="Escriba su pregunta" required /><button class="btn">Consultar</button></form>
+    <p id="botRespuesta" aria-live="polite">Soy el asistente virtual. Elija una pregunta o escriba la suya.</p>
+    <button type="button" id="botAsesor">Hablar con un asesor</button>
+</div>
+<script>
+    (function () {
+        var salida = document.getElementById('botRespuesta'), preguntas = [];
+        // MINUSCULAS Y SIN TILDES PARA COMPARAR
+        function normal(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+        var noSe = 'No tengo esa respuesta. Puede hablar con un asesor.';
+
+        fetch('/data/faq.json')
+            .then(function (r) { return r.json(); })
+            .then(function (datos) {
+                preguntas = datos;
+                datos.forEach(function (f) {
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.textContent = f.pregunta;
+                    b.onclick = function () { salida.textContent = f.respuesta; };
+                    document.getElementById('botOpciones').appendChild(b);
+                });
+            })
+            .catch(function () { salida.textContent = 'Puede hablar con un asesor.'; });
+
+        document.getElementById('botForm').onsubmit = function (e) {
+            e.preventDefault();
+            var palabras = normal(this.querySelector('input').value).split(/[^a-z0-9]+/);
+            var mejor = null, puntos = 0;
+            preguntas.forEach(function (f) {
+                var n = f.claves.filter(function (c) { return palabras.some(function (p) { return p.indexOf(c) === 0; }); }).length;
+                if (n > puntos) { puntos = n; mejor = f; }
+            });
+            salida.textContent = mejor ? mejor.respuesta : noSe;
+        };
+        document.getElementById('botAsesor').onclick = function () {
+            document.querySelector('#chatNombre input').focus();
+        };
+    })();
+</script>

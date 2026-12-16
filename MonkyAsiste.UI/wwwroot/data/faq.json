@@ -1,0 +1,12 @@
+[
+  { "pregunta": "¿Qué servicios ofrecen?", "claves": ["servicio", "ofrecen", "hacen", "cita", "medic", "tramite", "terapia"],
+    "respuesta": "Traslados con acompañamiento para citas médicas y terapias, trámites y gestiones, y personas con movilidad reducida." },
+  { "pregunta": "¿Cómo reservo?", "claves": ["reserv", "solicit", "agendar", "pedir", "separar"],
+    "respuesta": "Complete el formulario \"Solicita tu traslado\" de esta página. Recibirá un número de solicitud y un asesor deberá confirmarla." },
+  { "pregunta": "¿Atienden silla de ruedas?", "claves": ["silla", "rueda", "muleta", "andador", "apoyo"],
+    "respuesta": "Sí, apoyamos a personas que usan silla de ruedas, muletas o andador. Indíquelo al reservar." },
+  { "pregunta": "¿Cuánto cuesta?", "claves": ["precio", "costo", "cuesta", "tarifa", "cobran", "cuanto"],
+    "respuesta": "El precio depende del recorrido y del apoyo requerido. Un asesor le dará la cotización." },
+  { "pregunta": "Zonas, horarios y pagos", "claves": ["zona", "distrito", "horario", "hora", "atienden", "pago", "yape", "plin", "tarjeta", "efectivo"],
+    "respuesta": "Un asesor le confirmará la cobertura, los horarios y las formas de pago." }
+]

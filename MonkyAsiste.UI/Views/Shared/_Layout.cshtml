@@ -36,11 +36,13 @@
                 <a class="@(controlador == "Administrador" && accion == "Personal" ? "activo" : "")" asp-controller="Administrador" asp-action="Personal">Personal</a>
                 <a class="@(controlador == "Vehiculo" ? "activo" : "")" asp-controller="Vehiculo" asp-action="Index">Vehículos</a>
                 <a class="@(controlador == "Administrador" && (accion == "Reservas" || accion == "Detalle") ? "activo" : "")" asp-controller="Administrador" asp-action="Reservas">Reservas</a>
+                <a class="@(controlador == "ChatWeb" ? "activo" : "")" asp-controller="ChatWeb" asp-action="Index">Chat web</a>
                 <a class="@(controlador == "Administrador" && accion == "Historial" ? "activo" : "")" asp-controller="Administrador" asp-action="Historial">Historial</a>
             }
             else if (rol == "Asesor")
             {
                 <a class="@(controlador == "Asesor" && accion == "Index" ? "activo" : "")" asp-controller="Asesor" asp-action="Index">Inicio</a>
+                <a class="@(controlador == "ChatWeb" ? "activo" : "")" asp-controller="ChatWeb" asp-action="Index">Chat web</a>
                 <a class="@(controlador == "Asesor" && accion == "Nueva" ? "activo" : "")" asp-controller="Asesor" asp-action="Nueva">Nueva reserva</a>
                 <a class="@(controlador == "Asesor" && (accion == "Reservas" || accion == "Detalle" || accion == "Editar") ? "activo" : "")" asp-controller="Asesor" asp-action="Reservas">Reservas</a>
             }

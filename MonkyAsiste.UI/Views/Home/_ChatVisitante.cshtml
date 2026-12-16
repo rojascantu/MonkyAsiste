@@ -1,0 +1,101 @@
+<style>
+    #abrirChat { position: fixed; left: 16px; bottom: 16px; }
+    #chat { position: fixed; left: 16px; bottom: 80px; width: min(340px, calc(100vw - 32px)); background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 8px 30px #0004; }
+    #chatMensajes { height: 220px; overflow-y: auto; margin: 8px 0; }
+    #chat form { display: flex; gap: 8px; margin-top: 6px; }
+    #chat [hidden] { display: none; }
+    #chat :disabled { opacity: .55; cursor: default; }
+</style>
+<button class="btn" type="button" id="abrirChat">¿Necesita ayuda?</button>
+<div id="chat" hidden>
+    <strong>Asistente MonkyAsiste</strong>
+    <partial name="_ChatBot" />
+    <form id="chatNombre"><input required minlength="2" maxlength="60" placeholder="Su nombre" /><button class="btn">Empezar</button></form>
+    <div id="chatMensajes" aria-live="polite"></div>
+    <small id="chatEstado">Para hablar con un asesor, escriba su nombre.</small>
+    <form id="chatEnvio"><input required maxlength="300" placeholder="Su mensaje" disabled /><button class="btn" disabled>Enviar</button></form>
+    <button type="button" id="chatCerrar" hidden>Cerrar chat</button>
+    <button type="button" id="chatNuevo" hidden>Nuevo chat</button>
+</div>
+<script src="~/lib/signalr/signalr.min.js"></script>
+<script>
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var hub = new signalR.HubConnectionBuilder().withUrl('/chatWebHub').withAutomaticReconnect().build();
+        var inicio = null, fin = 0, abierto = false;
+        var nombre = $('chatNombre').querySelector('input'), texto = $('chatEnvio').querySelector('input');
+
+        // estado: 'nuevo', 'abierto' o 'cerrado'
+        function estado(e, segundos) {
+            abierto = e === 'abierto';
+            fin = Date.now() + (segundos || 600) * 1000;
+            nombre.disabled = e !== 'nuevo';
+            $('chatNombre').querySelector('button').hidden = e !== 'nuevo';
+            texto.disabled = $('chatEnvio').querySelector('button').disabled = !abierto;
+            $('chatCerrar').hidden = !abierto;
+            $('chatNuevo').hidden = e !== 'cerrado';
+            if (e === 'nuevo') $('chatEstado').textContent = 'Para hablar con un asesor, escriba su nombre.';
+            if (e === 'cerrado') $('chatEstado').textContent = 'Chat cerrado.';
+            $('bot').hidden = e !== 'nuevo';   // EL ASISTENTE SE OCULTA AL HABLAR CON UN ASESOR
+            reloj();
+        }
+        function reloj() {
+            if (!abierto) return;
+            var s = Math.max(0, Math.round((fin - Date.now()) / 1000));
+            $('chatEstado').textContent = 'Se cierra por inactividad en ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+        }
+        setInterval(reloj, 1000);
+
+        function pintar(m) {
+            var p = document.createElement('p');
+            p.textContent = m.hora + ' ' + (m.esAsesor ? m.autor : 'Usted') + ': ' + m.texto;
+            $('chatMensajes').appendChild(p);
+            $('chatMensajes').scrollTop = $('chatMensajes').scrollHeight;
+        }
+        function limpiar() {
+            sessionStorage.removeItem('chatWeb');
+            $('chatMensajes').textContent = '';
+            nombre.value = '';
+            estado('nuevo');
+        }
+        async function reanudar() {
+            var id = sessionStorage.getItem('chatWeb');
+            if (!id) return;
+            var c = await hub.invoke('Reanudar', id);
+            if (!c) { limpiar(); return; }
+            nombre.value = c.nombre;
+            $('chatMensajes').textContent = '';
+            c.mensajes.forEach(pintar);
+            estado(c.cerrada ? 'cerrado' : 'abierto', c.restante);
+        }
+        function conectar() {
+            return inicio || (inicio = hub.start().then(reanudar).catch(function (e) { inicio = null; throw e; }));
+        }
+        async function ejecutar(accion) {
+            try { await conectar(); await accion(); }
+            catch (e) { $('chatEstado').textContent = 'No se pudo completar. Intente de nuevo o escríbanos por WhatsApp.'; }
+        }
+
+        hub.on('mensaje', function (id, m) { pintar(m); fin = Date.now() + 600000; });
+        hub.on('cerrado', function () { estado('cerrado'); });
+        hub.onreconnected(reanudar);
+        $('abrirChat').onclick = function () { $('chat').hidden = !$('chat').hidden; ejecutar(async function () { }); };
+        $('chatNombre').onsubmit = function (e) {
+            e.preventDefault();
+            if (nombre.disabled || nombre.value.trim().length < 2) return;
+            var valor = nombre.value.trim();
+            ejecutar(async function () {
+                if (sessionStorage.getItem('chatWeb')) return;
+                sessionStorage.setItem('chatWeb', await hub.invoke('Iniciar', valor));
+                estado('abierto');
+            });
+        };
+        $('chatEnvio').onsubmit = function (e) {
+            e.preventDefault();
+            if (!abierto || !texto.value.trim()) return;
+            ejecutar(async function () { await hub.invoke('Enviar', texto.value); texto.value = ''; });
+        };
+        $('chatCerrar').onclick = function () { ejecutar(function () { return hub.invoke('Cerrar'); }); };
+        $('chatNuevo').onclick = limpiar;
+    })();
+</script>

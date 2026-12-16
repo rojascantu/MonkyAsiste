@@ -1,0 +1,173 @@
+@{
+    Layout = null;
+    string wa = ViewBag.WhatsApp;
+    string enlace = "https://wa.me/" + wa + "?text=" + Uri.EscapeDataString("Hola MonkyAsiste, deseo información sobre el servicio.");
+    var servicios = new[] {
+        ("Citas médicas", "Te recogemos, te acompañamos al abordar y te llevamos a tu consulta o terapia."),
+        ("Traslados con apoyo", "Para personas que usan silla de ruedas, muletas o andador."),
+        ("Paseos", "Salidas con acompañamiento para visitar a la familia o distraerse."),
+        ("Trámites y gestiones", "Traslados con tiempo de espera y ayuda para subir y bajar del vehículo.")
+    };
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MonkyAsiste | Movilidad asistida en Lima</title>
+    <meta name="description" content="Traslados con acompañamiento para adultos mayores y personas con movilidad reducida. Reserva por WhatsApp." />
+    <link rel="icon" href="~/img/icono.png" />
+    <meta property="og:title" content="MonkyAsiste | Movilidad asistida en Lima" />
+    <meta property="og:description" content="Tu compañía en cada destino." />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;0,800;1,800&display=swap" />
+    <style>
+        :root { --marino: #0B2D6B; --azul: #1E66F5; --claro: #E6F0FF; --ambar: #F4B400; --gris: #F4F6FA; --texto: #2D3748; }
+        * { box-sizing: border-box; margin: 0; }
+        html { scroll-behavior: smooth; }
+        body { font: 18px/1.6 Nunito, system-ui, sans-serif; color: var(--texto); background: #fff; }
+        .caja { max-width: 1100px; margin: auto; padding: 0 20px; }
+        header { border-bottom: 4px solid var(--ambar); }
+        header .caja { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding-top: 10px; padding-bottom: 10px; }
+        header img { display: block; height: 64px; }
+        nav { display: flex; flex-wrap: wrap; gap: 18px; }
+        nav a, footer a { color: var(--marino); font-weight: 700; text-decoration: none; }
+        nav a:hover, footer a:hover { color: var(--azul); }
+        h1, h2, h3 { color: var(--marino); line-height: 1.15; }
+        h1 { font-size: clamp(2.2rem, 5.5vw, 3.6rem); font-style: italic; font-weight: 800; }
+        h2 { font-size: 1.9rem; margin-bottom: 20px; }
+        .hero { background: var(--claro); }
+        .hero .caja { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 36px; align-items: center; padding-top: 44px; padding-bottom: 44px; }
+        .hero p { margin: 16px 0 26px; max-width: 46ch; }
+        /* LA CURVA AMBAR DEL LOGO ENMARCA LA FOTO */
+        .foto { width: 100%; height: auto; border-radius: 45% 12px 12px 12px; border-bottom: 10px solid var(--ambar); }
+        .btn { display: inline-block; border: 0; border-radius: 30px; padding: 12px 24px; background: var(--azul); color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+        .btn:hover { background: var(--marino); }
+        section { padding: 52px 0; }
+        .franja { background: var(--gris); }
+        .rejilla { display: grid; gap: 26px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+        .rejilla article { border-top: 5px solid var(--ambar); padding-top: 14px; }
+        form { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+        .tarjeta { background: #fff; border-radius: 16px; padding: 24px; }
+        #reserva { background: var(--marino); }
+        #reserva h2, #resultado { color: #fff; }
+        label { display: grid; gap: 4px; font-size: .95rem; font-weight: 700; }
+        input, select { font: inherit; padding: 10px; border: 1px solid #9aa4b2; border-radius: 8px; width: 100%; }
+        :focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
+        .flotante { position: fixed; right: 16px; bottom: 16px; background: #128C4A; }
+        footer { padding: 36px 0 100px; text-align: center; }
+        footer img { width: min(320px, 90%); height: auto; }
+        @@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="caja">
+            <a href="#inicio"><img src="~/img/logo.webp" alt="Monky Asiste" /></a>
+            <nav>
+                <a href="#nosotros">Nosotros</a>
+                <a href="#servicios">Servicios</a>
+                <a href="#reserva">Reservar</a>
+                <a href="#contacto">Contacto</a>
+                <a asp-controller="Seguridad" asp-action="Login">Acceso del personal</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="hero" id="inicio">
+            <div class="caja">
+                <div>
+                    <h1>Tu compañía en cada destino</h1>
+                    <p>Movilidad asistida en Lima para adultos mayores y personas con movilidad reducida.</p>
+                    <a class="btn" href="#reserva">Solicitar un traslado</a>
+                </div>
+                <img class="foto" src="~/img/portada.webp" width="900" height="822" alt="La mascota de Monky Asiste junto a una adulta mayor en silla de ruedas" />
+            </div>
+        </div>
+
+        <section id="nosotros">
+            <div class="caja">
+                <h2>Movilidad con propósito</h2>
+                <p>No solo te llevamos: te ayudamos a subir y bajar del vehículo y te acompañamos hasta tu destino.</p>
+            </div>
+        </section>
+
+        <section id="servicios" class="franja">
+            <div class="caja">
+                <h2>Nuestros servicios</h2>
+                <div class="rejilla">
+                    @foreach (var (titulo, texto) in servicios)
+                    {
+                        <article><h3>@titulo</h3><p>@texto</p></article>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section id="reserva">
+            <div class="caja">
+            <h2>Solicita tu traslado</h2>
+            <form id="formReserva" class="tarjeta" method="post" action="/Home/Reservar">
+                @Html.AntiForgeryToken()
+                <label>Nombre del pasajero <input name="Nombre" required maxlength="120" /></label>
+                <label>Teléfono <input name="Telefono" type="tel" required pattern="[0-9+ ]{7,15}" /></label>
+                <label>Tipo de servicio
+                    <select name="TipoServicio" required>
+                        <option value="">Seleccione</option>
+                        @foreach (var t in MonkyAsiste.UI.Models.ReservaFormViewModel.TiposServicio)
+                        {
+                            <option>@t</option>
+                        }
+                    </select>
+                </label>
+                <label>Fecha <input name="Fecha" type="date" required /></label>
+                <label>Hora <input name="Hora" type="time" required /></label>
+                <label>Origen <input name="Origen" required maxlength="200" /></label>
+                <label>Destino <input name="Destino" required maxlength="200" /></label>
+                <label>Apoyo que necesita <input name="Apoyo" placeholder="Ej. silla de ruedas" maxlength="60" /></label>
+                <input name="SitioWeb" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px" />
+                <button class="btn" type="submit">Registrar solicitud</button>
+            </form>
+            <p id="resultado" role="status"></p>
+            </div>
+        </section>
+    </main>
+
+    <footer id="contacto">
+        <div class="caja">
+            <img src="~/img/logo-lema.webp" alt="Monky Asiste, tu compañía en cada destino" loading="lazy" />
+            <p><a href="@enlace" target="_blank" rel="noopener">WhatsApp +@wa</a></p>
+            <p>© @DateTime.Now.Year MonkyAsiste, Lima</p>
+        </div>
+    </footer>
+    <a class="btn flotante" href="@enlace" target="_blank" rel="noopener">WhatsApp</a>
+
+    <script>
+        document.getElementById('formReserva').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var form = this, boton = form.querySelector('button'), salida = document.getElementById('resultado');
+            boton.disabled = true;
+            salida.textContent = 'Registrando...';
+            try {
+                var resp = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+                if (resp.status === 429) { salida.textContent = 'Demasiados intentos. Espere unos minutos o escríbanos por WhatsApp.'; return; }
+                var datos = await resp.json();
+                if (!datos.ok) { salida.textContent = datos.mensaje; return; }
+                salida.textContent = 'Solicitud N.º ' + datos.id + ' registrada. Un asesor debe confirmarla. ';
+                var a = document.createElement('a');
+                a.className = 'btn';
+                a.target = '_blank';
+                a.href = 'https://wa.me/@wa?text=' + encodeURIComponent('Hola MonkyAsiste, registré la solicitud N.º ' + datos.id + ' y deseo confirmarla.');
+                a.textContent = 'Confirmar por WhatsApp';
+                salida.appendChild(a);
+                form.reset();
+            } catch (error) {
+                salida.textContent = 'No se pudo enviar. Escríbanos por WhatsApp.';
+            } finally {
+                boton.disabled = false;
+            }
+        });
+    </script>
+    <partial name="_ChatVisitante" />
+</body>
+</html>
