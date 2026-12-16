@@ -38,7 +38,7 @@ namespace MonkyAsiste.UI.Controllers
         public IActionResult Nuevo()
         {
             VehiculoFormViewModel vm = new VehiculoFormViewModel();
-            vm.Anio = DateTime.Now.Year;
+            vm.Anio = HoraLima.Ahora.Year;
             vm.Capacidad = 4;
             return View("Formulario", vm);
         }

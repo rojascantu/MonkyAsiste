@@ -1,6 +1,6 @@
 z# MonkyAsiste - Guia de despliegue en Azure (Paso 13)
 
-Recursos: 1 Grupo de recursos + 1 Azure SQL (servidor + base MonkyAsisteBD) + 1 App Service (Linux, .NET 8).
+Recursos: 1 Grupo de recursos + 1 Azure SQL (servidor + base MonkyAsisteBD) + 1 App Service (Linux, .NET 10).
 Usa la misma region para todo (la que tu suscripcion permita; si da error de region, elige otra de la lista).
 
 ## 1. Grupo de recursos
@@ -19,11 +19,13 @@ Portal > Grupos de recursos > Crear > nombre `rg-monkyasiste`.
    SQL Login, usuario/clave del paso 2, **Base de datos: MonkyAsisteBD**.
 2. Abre `Database/MonkyAsiste_Azure.sql` (NO el MonkyAsiste_BD.sql) y ejecutalo completo.
 3. Comprueba: `SELECT COUNT(*) FROM Usuario;` debe dar 4.
+4. Ejecuta, en este orden, los scripts de las fases nuevas (cada uno se puede repetir sin problema):
+   `Database/Fase2_ReservaWeb.sql`, `Database/Fase7_HoraLima.sql` y `Database/Fase8_ChatWeb.sql`.
 
 ## 4. App Service
 1. Crear recurso > Aplicacion web.
 2. Nombre unico (ej. `monkyasiste-diego` -> https://monkyasiste-diego.azurewebsites.net),
-   Publicar: Codigo, Pila: .NET 8 (LTS), SO: **Linux**, misma region, plan (Basic B1 o el que permita tu suscripcion).
+   Publicar: Codigo, Pila: .NET 10, SO: **Linux**, misma region, plan (Basic B1 o el que permita tu suscripcion).
 3. Crear.
 
 ## 5. Configuracion (Configuracion / Variables de entorno)
@@ -33,6 +35,7 @@ Portal > Grupos de recursos > Crear > nombre `rg-monkyasiste`.
 - Tipo: `SQLAzure`
 
 **Configuracion de la aplicacion** > Agregar:
+- `Contacto__WhatsApp` = `51913533961`   (boton de WhatsApp de la landing)
 - `Grpc__ClaveApi` = una clave nueva (distinta a la del repositorio)
 - `Grpc__Modo` = `Directo`   (ver nota gRPC abajo)
 - `Grpc__Url` = `https://monkyasiste-diego.azurewebsites.net`
@@ -55,7 +58,9 @@ App Service > Centro de implementacion / Herramientas avanzadas > Zip Deploy.)
 2. Asesor: Nueva reserva > Confirmar > Asignar (los combos cargan).
 3. Dos navegadores (uno en incognito): toast y chat en tiempo real (punto verde).
 4. API: `https://TU-APP.azurewebsites.net/cliente/index.html` (mismo sitio: no necesita CORS) o MonkyAsiste.http con @host de Azure.
-5. Registra capturas: recursos en el portal, URL publica, login, panel, toast/chat, consulta SQL en Azure.
+5. Landing (sin sesion): reserva web, chat con asesor, preguntas frecuentes y boton de WhatsApp.
+   Panel interno > "Historial chat web": deben aparecer los chats guardados en la BD.
+6. Registra capturas: recursos en el portal, URL publica, login, panel, toast/chat, consulta SQL en Azure.
 
 ## Nota gRPC en Azure (opcional)
 Con `Grpc__Modo = Directo` el Detalle del asesor consulta sin gRPC y todo funciona en cualquier plan.

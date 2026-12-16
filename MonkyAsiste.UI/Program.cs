@@ -11,6 +11,7 @@ using MonkyAsiste.UI.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<ChatWebArchivo>();      // HISTORIAL DEL CHAT WEB EN LA BD
 builder.Services.AddHostedService<ChatWebCierre>();   // CIERRA LOS CHATS WEB INACTIVOS
 
 // ANTI SPAM DEL FORMULARIO PUBLICO: MAXIMO 5 ENVIOS CADA 10 MINUTOS POR IP
@@ -113,6 +114,13 @@ builder.Services.AddScoped<ReservaModel>();
 builder.Services.AddScoped<HistorialModel>();
 
 var app = builder.Build();
+
+// CALENTAR LA BD AL INICIAR: SI AZURE SQL ESTABA PAUSADA SE DESPIERTA MIENTRAS CARGA LA PAGINA (NO BLOQUEA EL ARRANQUE)
+_ = Task.Run(() =>
+{
+    try { using var conexion = new AppDbContext(app.Configuration).getConexion(); }
+    catch { /* SI FALLA, EL PRIMER USO LO VOLVERA A INTENTAR */ }
+});
 
 if (!app.Environment.IsDevelopment())
 {

@@ -85,6 +85,15 @@ namespace MonkyAsiste.UI.Hubs
             }
         }
 
+        // CHATS ABIERTOS CUYO ULTIMO MENSAJE ES DEL VISITANTE (ESPERAN RESPUESTA DEL ASESOR)
+        public static int sinResponder()
+        {
+            lock (candado)
+            {
+                return chats.Values.Count(c => !c.Cerrada && c.Mensajes.Count > 0 && !c.Mensajes[^1].EsAsesor);
+            }
+        }
+
         public static int segundosRestantes(ConversacionWeb c) =>
             Math.Max(0, (int)(c.Actividad + Limite - DateTime.UtcNow).TotalSeconds);
 

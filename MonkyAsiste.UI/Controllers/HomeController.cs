@@ -45,7 +45,7 @@ namespace MonkyAsiste.UI.Controllers
                 return fallo("Tipo de servicio no válido.");
 
             // HORA DE LIMA (UTC-5, SIN HORARIO DE VERANO), SIN IMPORTAR DONDE ESTE EL SERVIDOR
-            DateTime ahora = DateTime.UtcNow.AddHours(-5);
+            DateTime ahora = HoraLima.Ahora;
             if (vm.Fecha!.Value.Date + vm.Hora!.Value <= ahora)
                 return fallo("La fecha y hora deben ser posteriores a este momento.");
 

@@ -19,7 +19,10 @@
     <link rel="icon" href="~/img/icono.png" />
     <meta property="og:title" content="MonkyAsiste | Movilidad asistida en Lima" />
     <meta property="og:description" content="Tu compañía en cada destino." />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;0,800;1,800&display=swap" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;0,800;1,800&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;0,800;1,800&display=swap" /></noscript>
     <style>
         :root { --marino: #0B2D6B; --azul: #1E66F5; --claro: #E6F0FF; --ambar: #F4B400; --gris: #F4F6FA; --texto: #2D3748; }
         * { box-sizing: border-box; margin: 0; }
@@ -137,7 +140,7 @@
         <div class="caja">
             <img src="~/img/logo-lema.webp" alt="Monky Asiste, tu compañía en cada destino" loading="lazy" />
             <p><a href="@enlace" target="_blank" rel="noopener">WhatsApp +@wa</a></p>
-            <p>© @DateTime.Now.Year MonkyAsiste, Lima</p>
+            <p>© @HoraLima.Ahora.Year MonkyAsiste, Lima</p>
         </div>
     </footer>
     <a class="btn flotante" href="@enlace" target="_blank" rel="noopener">WhatsApp</a>

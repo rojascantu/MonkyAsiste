@@ -1,15 +1,21 @@
 <style>
-    #abrirChat { position: fixed; left: 16px; bottom: 16px; }
-    #chat { position: fixed; left: 16px; bottom: 80px; width: min(340px, calc(100vw - 32px)); background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 8px 30px #0004; }
+    .chatBotones { position: fixed; left: 16px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+    #panelBot, #chat { position: fixed; left: 16px; bottom: 80px; max-height: calc(100vh - 100px); overflow-y: auto; width: min(340px, calc(100vw - 32px)); background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 8px 30px #0004; }
     #chatMensajes { height: 220px; overflow-y: auto; margin: 8px 0; }
     #chat form { display: flex; gap: 8px; margin-top: 6px; }
-    #chat [hidden] { display: none; }
+    #chat [hidden], #panelBot[hidden] { display: none; }
     #chat :disabled { opacity: .55; cursor: default; }
 </style>
-<button class="btn" type="button" id="abrirChat">¿Necesita ayuda?</button>
-<div id="chat" hidden>
-    <strong>Asistente MonkyAsiste</strong>
+<div class="chatBotones">
+    <button class="btn" type="button" id="abrirBot">Preguntas frecuentes</button>
+    <button class="btn" type="button" id="abrirChat">Hablar con un asesor</button>
+</div>
+<div id="panelBot" hidden>
+    <strong>Preguntas frecuentes</strong>
     <partial name="_ChatBot" />
+</div>
+<div id="chat" hidden>
+    <strong>Chat con un asesor</strong>
     <form id="chatNombre"><input required minlength="2" maxlength="60" placeholder="Su nombre" /><button class="btn">Empezar</button></form>
     <div id="chatMensajes" aria-live="polite"></div>
     <small id="chatEstado">Para hablar con un asesor, escriba su nombre.</small>
@@ -21,7 +27,7 @@
 <script>
     (function () {
         var $ = function (id) { return document.getElementById(id); };
-        var hub = new signalR.HubConnectionBuilder().withUrl('/chatWebHub').withAutomaticReconnect().build();
+        var hub = new signalR.HubConnectionBuilder().withUrl('/chatWebHub', { skipNegotiation: true, transport: signalR.HttpTransportType.WebSockets }).withAutomaticReconnect().build();
         var inicio = null, fin = 0, abierto = false;
         var nombre = $('chatNombre').querySelector('input'), texto = $('chatEnvio').querySelector('input');
 
@@ -36,7 +42,6 @@
             $('chatNuevo').hidden = e !== 'cerrado';
             if (e === 'nuevo') $('chatEstado').textContent = 'Para hablar con un asesor, escriba su nombre.';
             if (e === 'cerrado') $('chatEstado').textContent = 'Chat cerrado.';
-            $('bot').hidden = e !== 'nuevo';   // EL ASISTENTE SE OCULTA AL HABLAR CON UN ASESOR
             reloj();
         }
         function reloj() {
@@ -79,7 +84,13 @@
         hub.on('mensaje', function (id, m) { pintar(m); fin = Date.now() + 600000; });
         hub.on('cerrado', function () { estado('cerrado'); });
         hub.onreconnected(reanudar);
-        $('abrirChat').onclick = function () { $('chat').hidden = !$('chat').hidden; ejecutar(async function () { }); };
+        // CADA BOTON ABRE SU PANEL; AL ABRIR UNO SE CIERRA EL OTRO
+        $('abrirBot').onclick = function () { $('chat').hidden = true; $('panelBot').hidden = !$('panelBot').hidden; };
+        $('abrirChat').onclick = function () {
+            $('panelBot').hidden = true;
+            $('chat').hidden = !$('chat').hidden;
+            if (!$('chat').hidden) ejecutar(async function () { });
+        };
         $('chatNombre').onsubmit = function (e) {
             e.preventDefault();
             if (nombre.disabled || nombre.value.trim().length < 2) return;
@@ -95,6 +106,8 @@
             if (!abierto || !texto.value.trim()) return;
             ejecutar(async function () { await hub.invoke('Enviar', texto.value); texto.value = ''; });
         };
+        // SE CONECTA AL CARGAR LA PAGINA: CUANDO EL VISITANTE ABRE EL CHAT, LA CONEXION YA ESTA LISTA
+        window.addEventListener('load', function () { conectar().catch(function () { }); });
         $('chatCerrar').onclick = function () { ejecutar(function () { return hub.invoke('Cerrar'); }); };
         $('chatNuevo').onclick = limpiar;
     })();

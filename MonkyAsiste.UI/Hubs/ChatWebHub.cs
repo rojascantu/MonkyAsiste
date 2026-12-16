@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using MonkyAsiste.UI.Models;
 using System.Security.Claims;
 
 namespace MonkyAsiste.UI.Hubs
@@ -10,7 +11,8 @@ namespace MonkyAsiste.UI.Hubs
         public const string Asesores = "asesores-web";
         private const string Roles = "Asesor,Administrador";
         private readonly IHubContext<MonkyHub> interno;
-        public ChatWebHub(IHubContext<MonkyHub> interno) { this.interno = interno; }
+        private readonly ChatWebArchivo archivo;   // HISTORIAL EN LA BD
+        public ChatWebHub(IHubContext<MonkyHub> interno, ChatWebArchivo archivo) { this.interno = interno; this.archivo = archivo; }
 
         // ---------- VISITANTE ----------
         public async Task<string> Iniciar(string nombre)
@@ -26,6 +28,7 @@ namespace MonkyAsiste.UI.Hubs
                 await Groups.RemoveFromGroupAsync(Context.ConnectionId, anterior.Id);
 
             string id = ChatWebMemoria.crear(nombre);
+            archivo.crear(id, nombre);
             await Groups.AddToGroupAsync(Context.ConnectionId, id);
             Context.Items["chat"] = id;
             await Clients.Group(Asesores).SendAsync("lista", ChatWebMemoria.listar());
@@ -89,6 +92,7 @@ namespace MonkyAsiste.UI.Hubs
         private async Task cerrarChat(string id)
         {
             if (!ChatWebMemoria.cerrar(id)) return;
+            archivo.cerrar(id);
             await Clients.Group(id).SendAsync("cerrado", id);
             await Clients.Group(Asesores).SendAsync("cerrado", id);
             await Clients.Group(Asesores).SendAsync("lista", ChatWebMemoria.listar());
@@ -96,8 +100,9 @@ namespace MonkyAsiste.UI.Hubs
 
         private async Task<MensajeWeb> publicar(string id, string autor, bool esAsesor, string texto)
         {
-            var m = new MensajeWeb(autor, esAsesor, limpiar(texto, 300), DateTime.UtcNow.AddHours(-5).ToString("HH:mm"));
+            var m = new MensajeWeb(autor, esAsesor, limpiar(texto, 300), HoraLima.Ahora.ToString("HH:mm"));
             ChatWebMemoria.agregar(id, m);
+            archivo.mensaje(id, m.Autor, m.EsAsesor, m.Texto);
             await Clients.Group(id).SendAsync("mensaje", id, m);
             await Clients.Group(Asesores).SendAsync("mensaje", id, m);
             await Clients.Group(Asesores).SendAsync("lista", ChatWebMemoria.listar());

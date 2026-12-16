@@ -10,15 +10,28 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"] - MonkyAsiste</title>
-    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="icon" href="~/img/icono.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" /></noscript>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body>
+<body data-usuario="@(User.FindFirst(ClaimTypes.NameIdentifier)?.Value)">
     <header class="barra">
         <div class="barra-izq">
-            <button type="button" class="btn-menu" onclick="document.body.classList.toggle('menu-abierto')" aria-label="Abrir menú">&#9776;</button>
-            <span class="marca">MonkyAsiste</span>
+            <button type="button" class="btn-menu" onclick="document.body.classList.toggle('menu-abierto')" aria-label="Abrir menú">&#9776;<span class="punto" data-badge="total" hidden></span></button>
+            <span class="marca"><img src="~/img/logo.webp" alt="MonkyAsiste" height="52" /></span>
         </div>
         <div class="usuario">
+            <div class="campana-caja">
+                <button type="button" id="campana" class="btn-campana" aria-label="Notificaciones" title="Notificaciones">&#128276;<span class="punto" id="campana-n" hidden></span></button>
+                <div id="campana-panel" class="campana-panel" hidden>
+                    <div class="campana-cab"><strong>Notificaciones</strong><button type="button" id="campana-limpiar" class="btn-enlace">Limpiar</button></div>
+                    <div id="campana-lista"><p class="detalle">Sin notificaciones.</p></div>
+                    <button type="button" id="campana-avisos" class="btn-enlace" hidden>Activar avisos del navegador</button>
+                </div>
+            </div>
             <span id="indicador-vivo" class="vivo vivo-no" title="Conectando...">&#9679;</span>
             <span class="nombre-usuario">@User.Identity?.Name</span>
             <span class="rol">@rol</span>
@@ -35,21 +48,21 @@
                 <a class="@(controlador == "Administrador" && accion == "Index" ? "activo" : "")" asp-controller="Administrador" asp-action="Index">Inicio</a>
                 <a class="@(controlador == "Administrador" && accion == "Personal" ? "activo" : "")" asp-controller="Administrador" asp-action="Personal">Personal</a>
                 <a class="@(controlador == "Vehiculo" ? "activo" : "")" asp-controller="Vehiculo" asp-action="Index">Vehículos</a>
-                <a class="@(controlador == "Administrador" && (accion == "Reservas" || accion == "Detalle") ? "activo" : "")" asp-controller="Administrador" asp-action="Reservas">Reservas</a>
-                <a class="@(controlador == "ChatWeb" ? "activo" : "")" asp-controller="ChatWeb" asp-action="Index">Chat web</a>
+                <a class="@(controlador == "Administrador" && (accion == "Reservas" || accion == "Detalle") ? "activo" : "")" asp-controller="Administrador" asp-action="Reservas">Reservas<span class="punto" data-badge="pendientes" hidden></span></a>
+                <a class="@(controlador == "ChatWeb" ? "activo" : "")" asp-controller="ChatWeb" asp-action="Index">Chat web<span class="punto" data-badge="chatWeb" hidden></span></a>
                 <a class="@(controlador == "Administrador" && accion == "Historial" ? "activo" : "")" asp-controller="Administrador" asp-action="Historial">Historial</a>
             }
             else if (rol == "Asesor")
             {
                 <a class="@(controlador == "Asesor" && accion == "Index" ? "activo" : "")" asp-controller="Asesor" asp-action="Index">Inicio</a>
-                <a class="@(controlador == "ChatWeb" ? "activo" : "")" asp-controller="ChatWeb" asp-action="Index">Chat web</a>
+                <a class="@(controlador == "ChatWeb" ? "activo" : "")" asp-controller="ChatWeb" asp-action="Index">Chat web<span class="punto" data-badge="chatWeb" hidden></span></a>
                 <a class="@(controlador == "Asesor" && accion == "Nueva" ? "activo" : "")" asp-controller="Asesor" asp-action="Nueva">Nueva reserva</a>
-                <a class="@(controlador == "Asesor" && (accion == "Reservas" || accion == "Detalle" || accion == "Editar") ? "activo" : "")" asp-controller="Asesor" asp-action="Reservas">Reservas</a>
+                <a class="@(controlador == "Asesor" && (accion == "Reservas" || accion == "Detalle" || accion == "Editar") ? "activo" : "")" asp-controller="Asesor" asp-action="Reservas">Reservas<span class="punto" data-badge="pendientes" hidden></span></a>
             }
             else if (rol == "Conductor")
             {
                 <a class="@(controlador == "Conductor" && accion == "Index" ? "activo" : "")" asp-controller="Conductor" asp-action="Index">Inicio</a>
-                <a class="@(controlador == "Conductor" && accion != "Index" ? "activo" : "")" asp-controller="Conductor" asp-action="Servicios">Mis servicios</a>
+                <a class="@(controlador == "Conductor" && accion != "Index" ? "activo" : "")" asp-controller="Conductor" asp-action="Servicios">Mis servicios<span class="punto" data-badge="asignados" hidden></span></a>
             }
         </nav>
 

@@ -56,7 +56,7 @@ namespace MonkyAsiste.UI.Hubs
             m.Autor = Context.User?.FindFirst(ClaimTypes.Name)?.Value ?? "";
             m.Rol = rolActual();
             m.Texto = texto;
-            m.Hora = DateTime.Now.ToString("HH:mm");
+            m.Hora = HoraLima.Ahora.ToString("HH:mm");
             ChatMemoria.agregar(m);
 
             // LO RECIBEN TODOS LOS QUE TIENEN ABIERTO EL CHAT DE ESA RESERVA

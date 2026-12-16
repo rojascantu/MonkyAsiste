@@ -1,14 +1,72 @@
+@model MonkyAsiste.UI.Hubs.ChatHistorialVM
 @{ ViewData["Title"] = "Chat web"; }
 <style>
     .cw { display: flex; flex-wrap: wrap; gap: 12px; }
     .cw-lista { flex: 1 1 220px; max-height: 70vh; overflow-y: auto; }
     .cw-panel { flex: 3 1 320px; }
     .cw-item { display: flex; gap: 6px; align-items: center; border-bottom: 1px solid #ddd; }
-    .cw-item.sel { background: #e8eef7; }
+    .cw-item.sel { background: #E6F0FF; }
     .cw-abrir { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 10px; cursor: pointer; font: inherit; }
     .cw-abrir span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #666; }
 </style>
 <h1>Chat web</h1>
+<div class="barra-acciones" style="margin:0 0 12px">
+    <a class="btn @(Model.VerHistorial ? "btn-claro" : "")" asp-action="Index">En vivo</a>
+    <a class="btn @(Model.VerHistorial ? "" : "btn-claro")" asp-action="Index" asp-route-tab="historial">Historial</a>
+</div>
+@if (Model.VerHistorial)
+{
+<div class="tarjeta">
+    <p class="detalle">Conversaciones guardadas en la base de datos (hora de Lima).</p>
+
+    <div class="tabla-caja">
+        <table class="tabla">
+            <thead>
+                <tr><th>Visitante</th><th>Inicio</th><th>Cierre</th><th>Mensajes</th><th>Estado</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Chats.Count == 0)
+                {
+                    <tr><td colspan="6" class="sin-datos">Aún no hay chats guardados.</td></tr>
+                }
+                @foreach (var c in Model.Chats)
+                {
+                    <tr>
+                        <td>@c.Nombre</td>
+                        <td>@c.Inicio.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@(c.Cierre?.ToString("dd/MM/yyyy HH:mm") ?? "-")</td>
+                        <td>@c.Mensajes</td>
+                        <td><span class="etiqueta @(c.Cerrado ? "etiqueta-off" : "etiqueta-ok")">@(c.Cerrado ? "Cerrado" : "Activo")</span></td>
+                        <td class="acciones"><a class="btn btn-chico btn-claro" asp-action="Index" asp-route-tab="historial" asp-route-id="@c.Id">Ver</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+if (Model.Id != null)
+{
+    <div class="tarjeta" style="margin-top:16px">
+        <h3 class="subtitulo-form">Conversación</h3>
+        <div class="chat-mensajes" style="height:auto; max-height:420px">
+            @foreach (var m in Model.Mensajes)
+            {
+                <div class="msg @(m.EsAsesor ? "msg-propio" : "")">
+                    <small>@m.Fecha.ToString("HH:mm") · @(m.EsAsesor ? m.Autor : "Visitante")</small>
+                    @m.Texto
+                </div>
+            }
+            @if (Model.Mensajes.Count == 0)
+            {
+                <span class="detalle">Sin mensajes.</span>
+            }
+        </div>
+    </div>
+}
+}
+else
+{
 <div class="cw">
     <div class="tarjeta cw-lista" id="lista">Sin conversaciones.</div>
     <div class="tarjeta cw-panel">
@@ -21,13 +79,15 @@
         </form>
     </div>
 </div>
+}
 <script>
     // signalr.min.js SE CARGA AL FINAL DEL _Layout
     document.addEventListener('DOMContentLoaded', function () {
+        if (!document.getElementById('lista')) return;   // EN LA PESTAÑA HISTORIAL NO HAY BANDEJA EN VIVO
         window.chatReservaID = -1;   // EN ESTA PAGINA NO SE MUESTRA EL AVISO EMERGENTE DEL CHAT WEB
         var $ = function (id) { return document.getElementById(id); };
         var actual = null, chats = [], nuevos = {};
-        var hub = new signalR.HubConnectionBuilder().withUrl('/chatWebHub').withAutomaticReconnect().build();
+        var hub = new signalR.HubConnectionBuilder().withUrl('/chatWebHub', { skipNegotiation: true, transport: signalR.HttpTransportType.WebSockets }).withAutomaticReconnect().build();
 
         function crear(tag, clase, texto) {
             var e = document.createElement(tag);

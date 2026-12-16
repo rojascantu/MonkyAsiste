@@ -40,7 +40,7 @@ namespace MonkyAsiste.UI.Controllers
         public IActionResult Nueva()
         {
             ReservaFormViewModel vm = new ReservaFormViewModel();
-            vm.FechaServicio = DateTime.Today;
+            vm.FechaServicio = HoraLima.Hoy;
             return View("Formulario", vm);
         }
 
@@ -231,11 +231,11 @@ namespace MonkyAsiste.UI.Controllers
             if (!string.IsNullOrEmpty(vm.TipoServicio) && !ReservaFormViewModel.TiposServicio.Contains(vm.TipoServicio))
                 ModelState.AddModelError("TipoServicio", "Tipo de servicio no válido.");
 
-            if (vm.FechaServicio.HasValue && vm.FechaServicio.Value.Date < DateTime.Today)
+            if (vm.FechaServicio.HasValue && vm.FechaServicio.Value.Date < HoraLima.Hoy)
                 ModelState.AddModelError("FechaServicio", "La fecha no puede ser anterior a hoy.");
             else if (vm.FechaServicio.HasValue && vm.HoraServicio.HasValue
-                     && vm.FechaServicio.Value.Date == DateTime.Today
-                     && vm.HoraServicio.Value <= DateTime.Now.TimeOfDay)
+                     && vm.FechaServicio.Value.Date == HoraLima.Hoy
+                     && vm.HoraServicio.Value <= HoraLima.Ahora.TimeOfDay)
                 ModelState.AddModelError("HoraServicio", "La hora ya pasó. Elija una hora posterior a la actual.");
         }
 

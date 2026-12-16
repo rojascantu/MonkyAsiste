@@ -6,7 +6,8 @@ namespace MonkyAsiste.UI.Hubs
     public class ChatWebCierre : BackgroundService
     {
         private readonly IHubContext<ChatWebHub> hub;
-        public ChatWebCierre(IHubContext<ChatWebHub> hub) { this.hub = hub; }
+        private readonly ChatWebArchivo archivo;
+        public ChatWebCierre(IHubContext<ChatWebHub> hub, ChatWebArchivo archivo) { this.hub = hub; this.archivo = archivo; }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
@@ -16,6 +17,7 @@ namespace MonkyAsiste.UI.Hubs
                 foreach (var id in ChatWebMemoria.vencidos())
                 {
                     if (!ChatWebMemoria.cerrar(id)) continue;
+                    archivo.cerrar(id);
                     await hub.Clients.Group(id).SendAsync("cerrado", id, stoppingToken);
                     await hub.Clients.Group(ChatWebHub.Asesores).SendAsync("cerrado", id, stoppingToken);
                     await hub.Clients.Group(ChatWebHub.Asesores).SendAsync("lista", ChatWebMemoria.listar(), stoppingToken);

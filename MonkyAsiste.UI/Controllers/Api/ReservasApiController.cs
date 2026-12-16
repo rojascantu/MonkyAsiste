@@ -132,7 +132,7 @@ namespace MonkyAsiste.UI.Controllers.Api
                 ModelState.AddModelError("CanalSolicitud", "Canal no válido. Use: " + string.Join(", ", ReservaFormViewModel.Canales));
             if (!string.IsNullOrEmpty(dto.TipoServicio) && !ReservaFormViewModel.TiposServicio.Contains(dto.TipoServicio))
                 ModelState.AddModelError("TipoServicio", "Tipo de servicio no válido.");
-            if (dto.FechaServicio.HasValue && dto.FechaServicio.Value.Date < DateTime.Today)
+            if (dto.FechaServicio.HasValue && dto.FechaServicio.Value.Date < HoraLima.Hoy)
                 ModelState.AddModelError("FechaServicio", "La fecha no puede ser anterior a hoy.");
         }
 

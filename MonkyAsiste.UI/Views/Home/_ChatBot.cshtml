@@ -1,5 +1,4 @@
 <style>
-    #chat { max-height: calc(100vh - 100px); overflow-y: auto; }
     #bot { display: grid; gap: 6px; margin: 8px 0; font-size: .95rem; }
     #botOpciones { display: flex; flex-wrap: wrap; gap: 6px; }
     #botOpciones button { font: inherit; border: 1px solid #0B2D6B; border-radius: 16px; background: #fff; padding: 2px 10px; cursor: pointer; }
@@ -43,7 +42,7 @@
             salida.textContent = mejor ? mejor.respuesta : noSe;
         };
         document.getElementById('botAsesor').onclick = function () {
-            document.querySelector('#chatNombre input').focus();
+            document.getElementById('abrirChat').click();   // ABRE EL CHAT CON ASESOR (PANEL APARTE)
         };
     })();
 </script>
