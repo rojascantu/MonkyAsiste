@@ -1,0 +1,34 @@
+@model List<MonkyAsiste.Domain.Entities.Rol>
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <title>Prueba de conexión</title>
+</head>
+<body style="font-family: Arial; margin: 30px;">
+    <h2>Prueba de conexión a MonkyAsisteBD</h2>
+
+    @if (ViewBag.Error != null)
+    {
+        <p style="color: red;"><b>Error:</b> @ViewBag.Error</p>
+    }
+    else
+    {
+        <p style="color: green;">Conexión correcta. Roles encontrados: @Model.Count</p>
+        <table border="1" cellpadding="6" cellspacing="0">
+            <tr><th>ID</th><th>Nombre</th><th>Descripción</th></tr>
+            @foreach (var rol in Model)
+            {
+                <tr>
+                    <td>@rol.RolID</td>
+                    <td>@rol.Nombre</td>
+                    <td>@rol.Descripcion</td>
+                </tr>
+            }
+        </table>
+    }
+</body>
+</html>

@@ -1,0 +1,829 @@
+/* =====================================================================
+   MonkyAsiste - Script de base de datos (SQL Server)
+   Curso: Desarrollo de Servicios Web I - Cibertec
+   Orden: 1) Base de datos  2) Tablas  3) Indices  4) Procedimientos
+          5) Datos iniciales
+   Nota: la cadena de conexion "MiConexion" debe apuntar a MonkyAsisteBD.
+   Cuentas de prueba (clave de todas): Monky2026*
+   ===================================================================== */
+
+IF DB_ID('MonkyAsisteBD') IS NULL
+    CREATE DATABASE MonkyAsisteBD;
+GO
+USE MonkyAsisteBD;
+GO
+
+/* ============================ 1. TABLAS ============================ */
+
+CREATE TABLE Rol (
+    RolID        INT IDENTITY(1,1) CONSTRAINT PK_Rol PRIMARY KEY,
+    Nombre       NVARCHAR(30)  NOT NULL CONSTRAINT UQ_Rol_Nombre UNIQUE,
+    Descripcion  NVARCHAR(150) NOT NULL
+);
+GO
+
+CREATE TABLE Empleado (
+    EmpleadoID    INT IDENTITY(1,1) CONSTRAINT PK_Empleado PRIMARY KEY,
+    Nombres       NVARCHAR(80)  NOT NULL,
+    Apellidos     NVARCHAR(80)  NOT NULL,
+    DNI           CHAR(8)       NOT NULL CONSTRAINT UQ_Empleado_DNI UNIQUE
+                  CONSTRAINT CK_Empleado_DNI CHECK (DNI NOT LIKE '%[^0-9]%'),
+    Correo        NVARCHAR(120) NOT NULL CONSTRAINT UQ_Empleado_Correo UNIQUE,
+    Telefono      VARCHAR(15)   NOT NULL,
+    Foto          NVARCHAR(200) NULL,
+    RolID         INT           NOT NULL CONSTRAINT FK_Empleado_Rol REFERENCES Rol(RolID),
+    Licencia      VARCHAR(20)   NULL,          -- solo conductores
+    Estado        VARCHAR(10)   NOT NULL CONSTRAINT DF_Empleado_Estado DEFAULT 'Activo'
+                  CONSTRAINT CK_Empleado_Estado CHECK (Estado IN ('Activo','Inactivo')),
+    FechaRegistro DATETIME2(0)  NOT NULL CONSTRAINT DF_Empleado_Fecha DEFAULT SYSDATETIME()
+);
+GO
+
+CREATE TABLE Usuario (
+    UsuarioID  INT IDENTITY(1,1) CONSTRAINT PK_Usuario PRIMARY KEY,
+    EmpleadoID INT           NOT NULL CONSTRAINT UQ_Usuario_Empleado UNIQUE
+               CONSTRAINT FK_Usuario_Empleado REFERENCES Empleado(EmpleadoID),
+    Correo     NVARCHAR(120) NOT NULL CONSTRAINT UQ_Usuario_Correo UNIQUE,
+    Clave      VARCHAR(100)  NOT NULL,         -- hash BCrypt (60 caracteres)
+    Estado     VARCHAR(10)   NOT NULL CONSTRAINT DF_Usuario_Estado DEFAULT 'Activo'
+               CONSTRAINT CK_Usuario_Estado CHECK (Estado IN ('Activo','Inactivo'))
+);
+GO
+
+CREATE TABLE Vehiculo (
+    VehiculoID          INT IDENTITY(1,1) CONSTRAINT PK_Vehiculo PRIMARY KEY,
+    Placa               VARCHAR(10)  NOT NULL CONSTRAINT UQ_Vehiculo_Placa UNIQUE,
+    Marca               NVARCHAR(40) NOT NULL,
+    Modelo              NVARCHAR(40) NOT NULL,
+    Anio                SMALLINT     NOT NULL CONSTRAINT CK_Vehiculo_Anio CHECK (Anio BETWEEN 1990 AND 2100),
+    Capacidad           TINYINT      NOT NULL CONSTRAINT CK_Vehiculo_Capacidad CHECK (Capacidad > 0),
+    AdaptadoSillaRuedas BIT          NOT NULL CONSTRAINT DF_Vehiculo_Silla DEFAULT 0,
+    TieneRampa          BIT          NOT NULL CONSTRAINT DF_Vehiculo_Rampa DEFAULT 0,
+    TieneAnclajes       BIT          NOT NULL CONSTRAINT DF_Vehiculo_Anclajes DEFAULT 0,
+    Estado              VARCHAR(20)  NOT NULL CONSTRAINT DF_Vehiculo_Estado DEFAULT 'Disponible'
+                        CONSTRAINT CK_Vehiculo_Estado CHECK (Estado IN ('Disponible','En servicio','En mantenimiento','Inactivo'))
+);
+GO
+
+CREATE TABLE Reserva (
+    ReservaID             INT IDENTITY(1,1) CONSTRAINT PK_Reserva PRIMARY KEY,
+    -- Pasajero (guardado en la reserva durante el MVP)
+    PasajeroNombre        NVARCHAR(120) NOT NULL,
+    PasajeroTelefono      VARCHAR(15)   NOT NULL,
+    -- Solicitud
+    CanalSolicitud        VARCHAR(20)   NOT NULL
+                          CONSTRAINT CK_Reserva_Canal CHECK (CanalSolicitud IN ('WhatsApp','Chat con asesor')),
+    TipoServicio          NVARCHAR(40)  NOT NULL,
+    FechaServicio         DATE          NOT NULL,
+    HoraServicio          TIME(0)       NOT NULL,
+    DuracionEstimadaMin   SMALLINT      NOT NULL CONSTRAINT DF_Reserva_Duracion DEFAULT 120
+                          CONSTRAINT CK_Reserva_Duracion CHECK (DuracionEstimadaMin BETWEEN 15 AND 720),
+    Origen                NVARCHAR(200) NOT NULL,
+    Destino               NVARCHAR(200) NOT NULL,
+    -- Asistencia
+    TipoApoyo             NVARCHAR(60)  NULL,
+    UsaSillaRuedas        BIT NOT NULL CONSTRAINT DF_Reserva_Silla   DEFAULT 0,
+    UsaMuletas            BIT NOT NULL CONSTRAINT DF_Reserva_Muletas DEFAULT 0,
+    UsaAndador            BIT NOT NULL CONSTRAINT DF_Reserva_Andador DEFAULT 0,
+    RequiereRampa         BIT NOT NULL CONSTRAINT DF_Reserva_Rampa   DEFAULT 0,
+    RequiereAyudaAbordaje BIT NOT NULL CONSTRAINT DF_Reserva_Ayuda   DEFAULT 0,
+    CantAcompanantes      TINYINT NOT NULL CONSTRAINT DF_Reserva_Acomp DEFAULT 0,
+    Observaciones         NVARCHAR(300) NULL,
+    -- Operacion
+    AsesorID              INT NOT NULL CONSTRAINT FK_Reserva_Asesor    REFERENCES Empleado(EmpleadoID),
+    ConductorID           INT NULL     CONSTRAINT FK_Reserva_Conductor REFERENCES Empleado(EmpleadoID),
+    VehiculoID            INT NULL     CONSTRAINT FK_Reserva_Vehiculo  REFERENCES Vehiculo(VehiculoID),
+    Estado                VARCHAR(20)  NOT NULL CONSTRAINT DF_Reserva_Estado DEFAULT 'Pendiente'
+                          CONSTRAINT CK_Reserva_Estado CHECK (Estado IN ('Pendiente','Confirmada','Asignada','En curso','Finalizada','Cancelada')),
+    FechaRegistro         DATETIME2(0) NOT NULL CONSTRAINT DF_Reserva_FechaReg DEFAULT SYSDATETIME(),
+    -- Columnas calculadas para validar choques de horario
+    FechaHoraInicio AS (CAST(FechaServicio AS DATETIME) + CAST(HoraServicio AS DATETIME)),
+    FechaHoraFin    AS (DATEADD(MINUTE, DuracionEstimadaMin, CAST(FechaServicio AS DATETIME) + CAST(HoraServicio AS DATETIME))),
+    -- Una reserva asignada/en curso/finalizada siempre tiene conductor y vehiculo
+    CONSTRAINT CK_Reserva_Recursos CHECK (
+        Estado IN ('Pendiente','Confirmada','Cancelada')
+        OR (ConductorID IS NOT NULL AND VehiculoID IS NOT NULL))
+);
+GO
+
+CREATE TABLE HistorialReserva (
+    HistorialID    INT IDENTITY(1,1) CONSTRAINT PK_Historial PRIMARY KEY,
+    ReservaID      INT          NOT NULL CONSTRAINT FK_Historial_Reserva REFERENCES Reserva(ReservaID),
+    EstadoAnterior VARCHAR(20)  NULL,
+    EstadoNuevo    VARCHAR(20)  NOT NULL,
+    UsuarioID      INT          NOT NULL CONSTRAINT FK_Historial_Usuario REFERENCES Usuario(UsuarioID),
+    FechaCambio    DATETIME2(0) NOT NULL CONSTRAINT DF_Historial_Fecha DEFAULT SYSDATETIME(),
+    Observacion    NVARCHAR(250) NULL
+);
+GO
+
+/* ============================ 2. INDICES ============================ */
+CREATE INDEX IX_Reserva_Estado_Fecha ON Reserva (Estado, FechaServicio);
+CREATE INDEX IX_Reserva_Conductor    ON Reserva (ConductorID, FechaServicio);
+CREATE INDEX IX_Reserva_Vehiculo     ON Reserva (VehiculoID, FechaServicio);
+CREATE INDEX IX_Historial_Reserva    ON HistorialReserva (ReservaID);
+GO
+
+/* ===================== 3. PROCEDIMIENTOS: ROL ===================== */
+CREATE OR ALTER PROCEDURE SP_Rol_Listar
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT RolID, Nombre, Descripcion FROM Rol ORDER BY RolID;
+END
+GO
+
+/* ================== 4. PROCEDIMIENTOS: EMPLEADO ================== */
+-- Orden de columnas (para el repositorio):
+-- 0 EmpleadoID, 1 Nombres, 2 Apellidos, 3 DNI, 4 Correo, 5 Telefono, 6 Foto,
+-- 7 RolID, 8 RolNombre, 9 Licencia, 10 Estado
+CREATE OR ALTER PROCEDURE SP_Empleado_Listar
+    @Buscar        NVARCHAR(100) = NULL,
+    @RolID         INT = NULL,
+    @Pagina        INT = 1,
+    @TamanoPagina  INT = 10
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT e.EmpleadoID, e.Nombres, e.Apellidos, e.DNI, e.Correo, e.Telefono,
+           ISNULL(e.Foto, N'') AS Foto, e.RolID, r.Nombre AS RolNombre,
+           ISNULL(e.Licencia, '') AS Licencia, e.Estado,
+           COUNT(*) OVER() AS TotalRegistros
+    FROM Empleado e
+    INNER JOIN Rol r ON r.RolID = e.RolID
+    WHERE (@RolID IS NULL OR e.RolID = @RolID)
+      AND (@Buscar IS NULL OR e.Nombres LIKE N'%' + @Buscar + N'%'
+                           OR e.Apellidos LIKE N'%' + @Buscar + N'%'
+                           OR e.DNI LIKE @Buscar + N'%')
+    ORDER BY e.Apellidos, e.Nombres
+    OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY;
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_Empleado_ObtenerPorID
+    @EmpleadoID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT e.EmpleadoID, e.Nombres, e.Apellidos, e.DNI, e.Correo, e.Telefono,
+           ISNULL(e.Foto, N'') AS Foto, e.RolID, r.Nombre AS RolNombre,
+           ISNULL(e.Licencia, '') AS Licencia, e.Estado
+    FROM Empleado e INNER JOIN Rol r ON r.RolID = e.RolID
+    WHERE e.EmpleadoID = @EmpleadoID;
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_Empleado_ObtenerPorDNI
+    @DNI CHAR(8)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT e.EmpleadoID, e.Nombres, e.Apellidos, e.DNI, e.Correo, e.Telefono,
+           ISNULL(e.Foto, N'') AS Foto, e.RolID, r.Nombre AS RolNombre,
+           ISNULL(e.Licencia, '') AS Licencia, e.Estado
+    FROM Empleado e INNER JOIN Rol r ON r.RolID = e.RolID
+    WHERE e.DNI = @DNI;
+END
+GO
+
+-- Conductores activos (para combos de asignacion)
+CREATE OR ALTER PROCEDURE SP_Empleado_ListarConductores
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT e.EmpleadoID, e.Nombres, e.Apellidos, e.DNI, e.Correo, e.Telefono,
+           ISNULL(e.Foto, N'') AS Foto, e.RolID, r.Nombre AS RolNombre,
+           ISNULL(e.Licencia, '') AS Licencia, e.Estado
+    FROM Empleado e INNER JOIN Rol r ON r.RolID = e.RolID
+    WHERE r.Nombre = N'Conductor' AND e.Estado = 'Activo'
+    ORDER BY e.Apellidos, e.Nombres;
+END
+GO
+
+-- @EmpleadoID = 0 indica DNI o correo repetido
+CREATE OR ALTER PROCEDURE SP_Empleado_Insertar
+    @Nombres   NVARCHAR(80),
+    @Apellidos NVARCHAR(80),
+    @DNI       CHAR(8),
+    @Correo    NVARCHAR(120),
+    @Telefono  VARCHAR(15),
+    @Foto      NVARCHAR(200) = NULL,
+    @RolID     INT,
+    @Licencia  VARCHAR(20) = NULL,
+    @EmpleadoID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET @EmpleadoID = 0;
+
+    IF EXISTS (SELECT 1 FROM Empleado WHERE DNI = @DNI OR Correo = @Correo)
+        RETURN;
+
+    IF EXISTS (SELECT 1 FROM Rol WHERE RolID = @RolID AND Nombre = N'Conductor')
+       AND (@Licencia IS NULL OR LTRIM(RTRIM(@Licencia)) = '')
+        THROW 50010, 'El conductor debe tener numero de licencia.', 1;
+
+    INSERT INTO Empleado (Nombres, Apellidos, DNI, Correo, Telefono, Foto, RolID, Licencia)
+    VALUES (@Nombres, @Apellidos, @DNI, @Correo, @Telefono, @Foto, @RolID, @Licencia);
+
+    SET @EmpleadoID = SCOPE_IDENTITY();
+END
+GO
+
+-- Si @Foto es NULL se conserva la foto actual (la actualizacion no exige foto)
+CREATE OR ALTER PROCEDURE SP_Empleado_Actualizar
+    @EmpleadoID INT,
+    @Nombres    NVARCHAR(80),
+    @Apellidos  NVARCHAR(80),
+    @DNI        CHAR(8),
+    @Correo     NVARCHAR(120),
+    @Telefono   VARCHAR(15),
+    @Foto       NVARCHAR(200) = NULL,
+    @RolID      INT,
+    @Licencia   VARCHAR(20) = NULL,
+    @Actualizado BIT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET @Actualizado = 0;
+
+    IF NOT EXISTS (SELECT 1 FROM Empleado WHERE EmpleadoID = @EmpleadoID) RETURN;
+    IF EXISTS (SELECT 1 FROM Empleado WHERE (DNI = @DNI OR Correo = @Correo) AND EmpleadoID <> @EmpleadoID)
+        THROW 50011, 'El DNI o el correo ya pertenecen a otro empleado.', 1;
+
+    IF EXISTS (SELECT 1 FROM Rol WHERE RolID = @RolID AND Nombre = N'Conductor')
+       AND (@Licencia IS NULL OR LTRIM(RTRIM(@Licencia)) = '')
+        THROW 50010, 'El conductor debe tener numero de licencia.', 1;
+
+    UPDATE Empleado
+    SET Nombres = @Nombres, Apellidos = @Apellidos, DNI = @DNI, Correo = @Correo,
+        Telefono = @Telefono, Foto = ISNULL(@Foto, Foto), RolID = @RolID, Licencia = @Licencia
+    WHERE EmpleadoID = @EmpleadoID;
+
+    SET @Actualizado = 1;
+END
+GO
+
+-- Desactivar / activar (no se borra: hay historial que lo referencia)
+CREATE OR ALTER PROCEDURE SP_Empleado_CambiarEstado
+    @EmpleadoID INT,
+    @Estado     VARCHAR(10),
+    @Cambiado   BIT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET @Cambiado = 0;
+
+    IF @Estado NOT IN ('Activo','Inactivo') THROW 50012, 'Estado de empleado no valido.', 1;
+    IF NOT EXISTS (SELECT 1 FROM Empleado WHERE EmpleadoID = @EmpleadoID) RETURN;
+
+    BEGIN TRANSACTION;
+        UPDATE Empleado SET Estado = @Estado WHERE EmpleadoID = @EmpleadoID;
+        UPDATE Usuario  SET Estado = @Estado WHERE EmpleadoID = @EmpleadoID;
+    COMMIT TRANSACTION;
+
+    SET @Cambiado = 1;
+END
+GO
+
+/* ================== 5. PROCEDIMIENTOS: USUARIO ================== */
+-- @UsuarioID = 0 indica que el correo o el empleado ya tienen cuenta
+CREATE OR ALTER PROCEDURE SP_Usuario_Insertar
+    @EmpleadoID INT,
+    @Correo     NVARCHAR(120),
+    @Clave      VARCHAR(100),
+    @UsuarioID  INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET @UsuarioID = 0;
+
+    IF EXISTS (SELECT 1 FROM Usuario WHERE Correo = @Correo OR EmpleadoID = @EmpleadoID) RETURN;
+
+    INSERT INTO Usuario (EmpleadoID, Correo, Clave) VALUES (@EmpleadoID, @Correo, @Clave);
+    SET @UsuarioID = SCOPE_IDENTITY();
+END
+GO
+
+-- Solo devuelve cuentas activas (usuario y empleado)
+-- 0 UsuarioID, 1 Correo, 2 Clave, 3 EmpleadoID, 4 RolNombre, 5 NombreCompleto
+CREATE OR ALTER PROCEDURE SP_Usuario_ObtenerPorCorreo
+    @Correo NVARCHAR(120)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT u.UsuarioID, u.Correo, u.Clave, u.EmpleadoID, r.Nombre AS RolNombre,
+           e.Nombres + N' ' + e.Apellidos AS NombreCompleto
+    FROM Usuario u
+    INNER JOIN Empleado e ON e.EmpleadoID = u.EmpleadoID
+    INNER JOIN Rol r      ON r.RolID = e.RolID
+    WHERE u.Correo = @Correo AND u.Estado = 'Activo' AND e.Estado = 'Activo';
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_Usuario_ActualizarClave
+    @UsuarioID INT,
+    @Clave     VARCHAR(100),
+    @Actualizado BIT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE Usuario SET Clave = @Clave WHERE UsuarioID = @UsuarioID;
+    SET @Actualizado = CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END;
+END
+GO
+
+/* ================== 6. PROCEDIMIENTOS: VEHICULO ================== */
+-- 0 VehiculoID, 1 Placa, 2 Marca, 3 Modelo, 4 Anio, 5 Capacidad,
+-- 6 AdaptadoSillaRuedas, 7 TieneRampa, 8 TieneAnclajes, 9 Estado
+CREATE OR ALTER PROCEDURE SP_Vehiculo_Listar
+    @Estado       VARCHAR(20) = NULL,
+    @Buscar       NVARCHAR(50) = NULL,
+    @Pagina       INT = 1,
+    @TamanoPagina INT = 10
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT VehiculoID, Placa, Marca, Modelo, Anio, Capacidad,
+           AdaptadoSillaRuedas, TieneRampa, TieneAnclajes, Estado,
+           COUNT(*) OVER() AS TotalRegistros
+    FROM Vehiculo
+    WHERE (@Estado IS NULL OR Estado = @Estado)
+      AND (@Buscar IS NULL OR Placa LIKE @Buscar + N'%' OR Marca LIKE N'%' + @Buscar + N'%'
+                           OR Modelo LIKE N'%' + @Buscar + N'%')
+    ORDER BY Placa
+    OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY;
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_Vehiculo_ObtenerPorID
+    @VehiculoID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT VehiculoID, Placa, Marca, Modelo, Anio, Capacidad,
+           AdaptadoSillaRuedas, TieneRampa, TieneAnclajes, Estado
+    FROM Vehiculo WHERE VehiculoID = @VehiculoID;
+END
+GO
+
+-- @VehiculoID = 0 indica placa repetida
+CREATE OR ALTER PROCEDURE SP_Vehiculo_Insertar
+    @Placa VARCHAR(10), @Marca NVARCHAR(40), @Modelo NVARCHAR(40),
+    @Anio SMALLINT, @Capacidad TINYINT,
+    @AdaptadoSillaRuedas BIT, @TieneRampa BIT, @TieneAnclajes BIT,
+    @VehiculoID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET @VehiculoID = 0;
+    IF EXISTS (SELECT 1 FROM Vehiculo WHERE Placa = @Placa) RETURN;
+
+    INSERT INTO Vehiculo (Placa, Marca, Modelo, Anio, Capacidad, AdaptadoSillaRuedas, TieneRampa, TieneAnclajes)
+    VALUES (@Placa, @Marca, @Modelo, @Anio, @Capacidad, @AdaptadoSillaRuedas, @TieneRampa, @TieneAnclajes);
+    SET @VehiculoID = SCOPE_IDENTITY();
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_Vehiculo_Actualizar
+    @VehiculoID INT, @Placa VARCHAR(10), @Marca NVARCHAR(40), @Modelo NVARCHAR(40),
+    @Anio SMALLINT, @Capacidad TINYINT,
+    @AdaptadoSillaRuedas BIT, @TieneRampa BIT, @TieneAnclajes BIT,
+    @Actualizado BIT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET @Actualizado = 0;
+    IF NOT EXISTS (SELECT 1 FROM Vehiculo WHERE VehiculoID = @VehiculoID) RETURN;
+    IF EXISTS (SELECT 1 FROM Vehiculo WHERE Placa = @Placa AND VehiculoID <> @VehiculoID)
+        THROW 50020, 'La placa ya pertenece a otro vehiculo.', 1;
+
+    UPDATE Vehiculo
+    SET Placa = @Placa, Marca = @Marca, Modelo = @Modelo, Anio = @Anio, Capacidad = @Capacidad,
+        AdaptadoSillaRuedas = @AdaptadoSillaRuedas, TieneRampa = @TieneRampa, TieneAnclajes = @TieneAnclajes
+    WHERE VehiculoID = @VehiculoID;
+    SET @Actualizado = 1;
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_Vehiculo_CambiarEstado
+    @VehiculoID INT,
+    @Estado     VARCHAR(20),
+    @Cambiado   BIT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET @Cambiado = 0;
+    IF @Estado NOT IN ('Disponible','En servicio','En mantenimiento','Inactivo')
+        THROW 50021, 'Estado de vehiculo no valido.', 1;
+
+    UPDATE Vehiculo SET Estado = @Estado WHERE VehiculoID = @VehiculoID;
+    SET @Cambiado = CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END;
+END
+GO
+
+/* ================== 7. DISPONIBILIDAD ================== */
+-- Regla: un recurso esta libre si no tiene otra reserva Asignada o En curso
+-- cuyo horario se cruce con [@Fecha + @Hora, + @DuracionMin).
+CREATE OR ALTER PROCEDURE SP_Conductor_Disponibles
+    @Fecha       DATE,
+    @Hora        TIME(0),
+    @DuracionMin SMALLINT = 120,
+    @ExcluirReservaID INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Inicio DATETIME = CAST(@Fecha AS DATETIME) + CAST(@Hora AS DATETIME);
+    DECLARE @Fin    DATETIME = DATEADD(MINUTE, @DuracionMin, @Inicio);
+
+    SELECT e.EmpleadoID, e.Nombres, e.Apellidos, e.DNI, e.Correo, e.Telefono,
+           ISNULL(e.Foto, N'') AS Foto, e.RolID, r.Nombre AS RolNombre,
+           ISNULL(e.Licencia, '') AS Licencia, e.Estado
+    FROM Empleado e
+    INNER JOIN Rol r ON r.RolID = e.RolID
+    WHERE r.Nombre = N'Conductor' AND e.Estado = 'Activo'
+      AND NOT EXISTS (
+          SELECT 1 FROM Reserva x
+          WHERE x.ConductorID = e.EmpleadoID
+            AND x.Estado IN ('Asignada','En curso')
+            AND (@ExcluirReservaID IS NULL OR x.ReservaID <> @ExcluirReservaID)
+            AND x.FechaHoraInicio < @Fin AND @Inicio < x.FechaHoraFin)
+    ORDER BY e.Apellidos, e.Nombres;
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_Vehiculo_Disponibles
+    @Fecha          DATE,
+    @Hora           TIME(0),
+    @DuracionMin    SMALLINT = 120,
+    @RequiereSilla  BIT = 0,     -- adaptado + anclajes
+    @RequiereRampa  BIT = 0,
+    @Pasajeros      TINYINT = 1, -- pasajero + acompanantes
+    @ExcluirReservaID INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @Inicio DATETIME = CAST(@Fecha AS DATETIME) + CAST(@Hora AS DATETIME);
+    DECLARE @Fin    DATETIME = DATEADD(MINUTE, @DuracionMin, @Inicio);
+
+    SELECT v.VehiculoID, v.Placa, v.Marca, v.Modelo, v.Anio, v.Capacidad,
+           v.AdaptadoSillaRuedas, v.TieneRampa, v.TieneAnclajes, v.Estado
+    FROM Vehiculo v
+    WHERE v.Estado IN ('Disponible','En servicio')
+      AND v.Capacidad >= @Pasajeros
+      AND (@RequiereSilla = 0 OR (v.AdaptadoSillaRuedas = 1 AND v.TieneAnclajes = 1))
+      AND (@RequiereRampa = 0 OR v.TieneRampa = 1)
+      AND NOT EXISTS (
+          SELECT 1 FROM Reserva x
+          WHERE x.VehiculoID = v.VehiculoID
+            AND x.Estado IN ('Asignada','En curso')
+            AND (@ExcluirReservaID IS NULL OR x.ReservaID <> @ExcluirReservaID)
+            AND x.FechaHoraInicio < @Fin AND @Inicio < x.FechaHoraFin)
+    ORDER BY v.Placa;
+END
+GO
+
+/* ================== 8. PROCEDIMIENTOS: RESERVA ================== */
+-- Registra la reserva (Pendiente) y su primer historial en una transaccion.
+-- El asesor responsable se obtiene del usuario que registra.
+CREATE OR ALTER PROCEDURE SP_Reserva_Insertar
+    @PasajeroNombre        NVARCHAR(120),
+    @PasajeroTelefono      VARCHAR(15),
+    @CanalSolicitud        VARCHAR(20),
+    @TipoServicio          NVARCHAR(40),
+    @FechaServicio         DATE,
+    @HoraServicio          TIME(0),
+    @DuracionEstimadaMin   SMALLINT = 120,
+    @Origen                NVARCHAR(200),
+    @Destino               NVARCHAR(200),
+    @TipoApoyo             NVARCHAR(60) = NULL,
+    @UsaSillaRuedas        BIT = 0,
+    @UsaMuletas            BIT = 0,
+    @UsaAndador            BIT = 0,
+    @RequiereRampa         BIT = 0,
+    @RequiereAyudaAbordaje BIT = 0,
+    @CantAcompanantes      TINYINT = 0,
+    @Observaciones         NVARCHAR(300) = NULL,
+    @UsuarioID             INT,
+    @ReservaID             INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET @ReservaID = 0;
+
+    DECLARE @AsesorID INT = (SELECT EmpleadoID FROM Usuario WHERE UsuarioID = @UsuarioID AND Estado = 'Activo');
+    IF @AsesorID IS NULL THROW 50030, 'El usuario que registra la reserva no existe o esta inactivo.', 1;
+    IF @FechaServicio < CAST(GETDATE() AS DATE)
+        THROW 50031, 'La fecha del servicio no puede ser anterior a hoy.', 1;
+
+    BEGIN TRANSACTION;
+        INSERT INTO Reserva (PasajeroNombre, PasajeroTelefono, CanalSolicitud, TipoServicio,
+            FechaServicio, HoraServicio, DuracionEstimadaMin, Origen, Destino, TipoApoyo,
+            UsaSillaRuedas, UsaMuletas, UsaAndador, RequiereRampa, RequiereAyudaAbordaje,
+            CantAcompanantes, Observaciones, AsesorID)
+        VALUES (@PasajeroNombre, @PasajeroTelefono, @CanalSolicitud, @TipoServicio,
+            @FechaServicio, @HoraServicio, @DuracionEstimadaMin, @Origen, @Destino, @TipoApoyo,
+            @UsaSillaRuedas, @UsaMuletas, @UsaAndador, @RequiereRampa, @RequiereAyudaAbordaje,
+            @CantAcompanantes, @Observaciones, @AsesorID);
+
+        SET @ReservaID = SCOPE_IDENTITY();
+
+        INSERT INTO HistorialReserva (ReservaID, EstadoAnterior, EstadoNuevo, UsuarioID, Observacion)
+        VALUES (@ReservaID, NULL, 'Pendiente', @UsuarioID, N'Reserva registrada');
+    COMMIT TRANSACTION;
+END
+GO
+
+-- Columnas de listado (para el repositorio):
+-- 0 ReservaID, 1 PasajeroNombre, 2 PasajeroTelefono, 3 CanalSolicitud, 4 TipoServicio,
+-- 5 FechaServicio, 6 HoraServicio, 7 Origen, 8 Destino, 9 Estado,
+-- 10 ConductorID, 11 ConductorNombre, 12 VehiculoID, 13 VehiculoPlaca,
+-- 14 AsesorNombre, 15 TotalRegistros
+CREATE OR ALTER PROCEDURE SP_Reserva_Listar
+    @Estado       VARCHAR(20) = NULL,
+    @Fecha        DATE = NULL,
+    @Buscar       NVARCHAR(100) = NULL,
+    @ConductorID  INT = NULL,
+    @Pagina       INT = 1,
+    @TamanoPagina INT = 10
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT r.ReservaID, r.PasajeroNombre, r.PasajeroTelefono, r.CanalSolicitud, r.TipoServicio,
+           r.FechaServicio, r.HoraServicio, r.Origen, r.Destino, r.Estado,
+           ISNULL(r.ConductorID, 0) AS ConductorID,
+           ISNULL(c.Nombres + N' ' + c.Apellidos, N'') AS ConductorNombre,
+           ISNULL(r.VehiculoID, 0) AS VehiculoID,
+           ISNULL(v.Placa, '') AS VehiculoPlaca,
+           a.Nombres + N' ' + a.Apellidos AS AsesorNombre,
+           COUNT(*) OVER() AS TotalRegistros
+    FROM Reserva r
+    INNER JOIN Empleado a ON a.EmpleadoID = r.AsesorID
+    LEFT JOIN  Empleado c ON c.EmpleadoID = r.ConductorID
+    LEFT JOIN  Vehiculo v ON v.VehiculoID = r.VehiculoID
+    WHERE (@Estado IS NULL OR r.Estado = @Estado)
+      AND (@Fecha IS NULL OR r.FechaServicio = @Fecha)
+      AND (@ConductorID IS NULL OR r.ConductorID = @ConductorID)
+      AND (@Buscar IS NULL OR r.PasajeroNombre LIKE N'%' + @Buscar + N'%'
+                           OR r.PasajeroTelefono LIKE @Buscar + N'%')
+    ORDER BY r.FechaServicio DESC, r.HoraServicio DESC
+    OFFSET (@Pagina - 1) * @TamanoPagina ROWS FETCH NEXT @TamanoPagina ROWS ONLY;
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_Reserva_ObtenerPorID
+    @ReservaID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT r.ReservaID, r.PasajeroNombre, r.PasajeroTelefono, r.CanalSolicitud, r.TipoServicio,
+           r.FechaServicio, r.HoraServicio, r.DuracionEstimadaMin, r.Origen, r.Destino,
+           ISNULL(r.TipoApoyo, N'') AS TipoApoyo,
+           r.UsaSillaRuedas, r.UsaMuletas, r.UsaAndador, r.RequiereRampa, r.RequiereAyudaAbordaje,
+           r.CantAcompanantes, ISNULL(r.Observaciones, N'') AS Observaciones,
+           r.AsesorID, a.Nombres + N' ' + a.Apellidos AS AsesorNombre,
+           ISNULL(r.ConductorID, 0) AS ConductorID,
+           ISNULL(c.Nombres + N' ' + c.Apellidos, N'') AS ConductorNombre,
+           ISNULL(r.VehiculoID, 0) AS VehiculoID,
+           ISNULL(v.Placa, '') AS VehiculoPlaca,
+           r.Estado, r.FechaRegistro
+    FROM Reserva r
+    INNER JOIN Empleado a ON a.EmpleadoID = r.AsesorID
+    LEFT JOIN  Empleado c ON c.EmpleadoID = r.ConductorID
+    LEFT JOIN  Vehiculo v ON v.VehiculoID = r.VehiculoID
+    WHERE r.ReservaID = @ReservaID;
+END
+GO
+
+-- Solo se pueden modificar reservas Pendientes
+CREATE OR ALTER PROCEDURE SP_Reserva_Actualizar
+    @ReservaID             INT,
+    @PasajeroNombre        NVARCHAR(120),
+    @PasajeroTelefono      VARCHAR(15),
+    @CanalSolicitud        VARCHAR(20),
+    @TipoServicio          NVARCHAR(40),
+    @FechaServicio         DATE,
+    @HoraServicio          TIME(0),
+    @DuracionEstimadaMin   SMALLINT = 120,
+    @Origen                NVARCHAR(200),
+    @Destino               NVARCHAR(200),
+    @TipoApoyo             NVARCHAR(60) = NULL,
+    @UsaSillaRuedas        BIT = 0,
+    @UsaMuletas            BIT = 0,
+    @UsaAndador            BIT = 0,
+    @RequiereRampa         BIT = 0,
+    @RequiereAyudaAbordaje BIT = 0,
+    @CantAcompanantes      TINYINT = 0,
+    @Observaciones         NVARCHAR(300) = NULL,
+    @Actualizado           BIT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET @Actualizado = 0;
+
+    IF NOT EXISTS (SELECT 1 FROM Reserva WHERE ReservaID = @ReservaID) RETURN;
+    IF NOT EXISTS (SELECT 1 FROM Reserva WHERE ReservaID = @ReservaID AND Estado = 'Pendiente')
+        THROW 50032, 'Solo se pueden modificar reservas en estado Pendiente.', 1;
+    IF @FechaServicio < CAST(GETDATE() AS DATE)
+        THROW 50031, 'La fecha del servicio no puede ser anterior a hoy.', 1;
+
+    UPDATE Reserva
+    SET PasajeroNombre = @PasajeroNombre, PasajeroTelefono = @PasajeroTelefono,
+        CanalSolicitud = @CanalSolicitud, TipoServicio = @TipoServicio,
+        FechaServicio = @FechaServicio, HoraServicio = @HoraServicio,
+        DuracionEstimadaMin = @DuracionEstimadaMin, Origen = @Origen, Destino = @Destino,
+        TipoApoyo = @TipoApoyo, UsaSillaRuedas = @UsaSillaRuedas, UsaMuletas = @UsaMuletas,
+        UsaAndador = @UsaAndador, RequiereRampa = @RequiereRampa,
+        RequiereAyudaAbordaje = @RequiereAyudaAbordaje, CantAcompanantes = @CantAcompanantes,
+        Observaciones = @Observaciones
+    WHERE ReservaID = @ReservaID;
+
+    SET @Actualizado = 1;
+END
+GO
+
+-- Asigna conductor y vehiculo (Confirmada -> Asignada). Tambien permite reasignar
+-- una reserva ya Asignada. Valida accesibilidad, capacidad y choques de horario.
+CREATE OR ALTER PROCEDURE SP_Reserva_Asignar
+    @ReservaID   INT,
+    @ConductorID INT,
+    @VehiculoID  INT,
+    @UsuarioID   INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @EstadoActual VARCHAR(20), @Inicio DATETIME, @Fin DATETIME,
+            @Silla BIT, @Rampa BIT, @Pasajeros INT;
+
+    BEGIN TRANSACTION;
+
+    SELECT @EstadoActual = Estado, @Inicio = FechaHoraInicio, @Fin = FechaHoraFin,
+           @Silla = UsaSillaRuedas, @Rampa = RequiereRampa, @Pasajeros = 1 + CantAcompanantes
+    FROM Reserva WITH (UPDLOCK, HOLDLOCK)
+    WHERE ReservaID = @ReservaID;
+
+    IF @EstadoActual IS NULL THROW 50040, 'La reserva no existe.', 1;
+    IF @EstadoActual NOT IN ('Confirmada','Asignada')
+        THROW 50041, 'Solo se puede asignar una reserva Confirmada o Asignada.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM Empleado e INNER JOIN Rol r ON r.RolID = e.RolID
+                   WHERE e.EmpleadoID = @ConductorID AND e.Estado = 'Activo' AND r.Nombre = N'Conductor')
+        THROW 50042, 'El conductor no existe, esta inactivo o no tiene rol Conductor.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM Vehiculo WHERE VehiculoID = @VehiculoID AND Estado IN ('Disponible','En servicio'))
+        THROW 50043, 'El vehiculo no existe o esta en mantenimiento/inactivo.', 1;
+
+    IF EXISTS (SELECT 1 FROM Vehiculo WHERE VehiculoID = @VehiculoID AND Capacidad < @Pasajeros)
+        THROW 50044, 'El vehiculo no tiene capacidad para el pasajero y sus acompanantes.', 1;
+
+    IF @Silla = 1 AND EXISTS (SELECT 1 FROM Vehiculo WHERE VehiculoID = @VehiculoID
+                              AND (AdaptadoSillaRuedas = 0 OR TieneAnclajes = 0))
+        THROW 50045, 'El pasajero usa silla de ruedas: el vehiculo debe estar adaptado y tener anclajes.', 1;
+
+    IF @Rampa = 1 AND EXISTS (SELECT 1 FROM Vehiculo WHERE VehiculoID = @VehiculoID AND TieneRampa = 0)
+        THROW 50046, 'La reserva requiere rampa y el vehiculo no la tiene.', 1;
+
+    IF EXISTS (SELECT 1 FROM Reserva WITH (UPDLOCK, HOLDLOCK)
+               WHERE ConductorID = @ConductorID AND ReservaID <> @ReservaID
+                 AND Estado IN ('Asignada','En curso')
+                 AND FechaHoraInicio < @Fin AND @Inicio < FechaHoraFin)
+        THROW 50047, 'El conductor ya tiene otro servicio que se cruza con este horario.', 1;
+
+    IF EXISTS (SELECT 1 FROM Reserva WITH (UPDLOCK, HOLDLOCK)
+               WHERE VehiculoID = @VehiculoID AND ReservaID <> @ReservaID
+                 AND Estado IN ('Asignada','En curso')
+                 AND FechaHoraInicio < @Fin AND @Inicio < FechaHoraFin)
+        THROW 50048, 'El vehiculo ya tiene otro servicio que se cruza con este horario.', 1;
+
+    UPDATE Reserva
+    SET ConductorID = @ConductorID, VehiculoID = @VehiculoID, Estado = 'Asignada'
+    WHERE ReservaID = @ReservaID;
+
+    INSERT INTO HistorialReserva (ReservaID, EstadoAnterior, EstadoNuevo, UsuarioID, Observacion)
+    VALUES (@ReservaID, @EstadoActual, 'Asignada', @UsuarioID,
+            N'Conductor ID ' + CAST(@ConductorID AS NVARCHAR(10)) + N' y vehiculo ID '
+            + CAST(@VehiculoID AS NVARCHAR(10)));
+
+    COMMIT TRANSACTION;
+END
+GO
+
+-- Cambios de estado permitidos:
+--   Pendiente -> Confirmada | Cancelada
+--   Confirmada -> Cancelada            (Confirmada -> Asignada se hace con SP_Reserva_Asignar)
+--   Asignada  -> En curso | Cancelada
+--   En curso  -> Finalizada
+-- Efectos: En curso => vehiculo "En servicio"; Finalizada => vehiculo "Disponible"
+CREATE OR ALTER PROCEDURE SP_Reserva_CambiarEstado
+    @ReservaID   INT,
+    @NuevoEstado VARCHAR(20),
+    @UsuarioID   INT,
+    @Observacion NVARCHAR(250) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @EstadoActual VARCHAR(20), @VehiculoID INT;
+
+    BEGIN TRANSACTION;
+
+    SELECT @EstadoActual = Estado, @VehiculoID = VehiculoID
+    FROM Reserva WITH (UPDLOCK) WHERE ReservaID = @ReservaID;
+
+    IF @EstadoActual IS NULL THROW 50050, 'La reserva no existe.', 1;
+
+    IF NOT ( (@EstadoActual = 'Pendiente'  AND @NuevoEstado IN ('Confirmada','Cancelada'))
+          OR (@EstadoActual = 'Confirmada' AND @NuevoEstado = 'Cancelada')
+          OR (@EstadoActual = 'Asignada'   AND @NuevoEstado IN ('En curso','Cancelada'))
+          OR (@EstadoActual = 'En curso'   AND @NuevoEstado = 'Finalizada') )
+        THROW 50051, 'Cambio de estado no permitido para la reserva.', 1;
+
+    UPDATE Reserva SET Estado = @NuevoEstado WHERE ReservaID = @ReservaID;
+
+    IF @NuevoEstado = 'En curso'
+        UPDATE Vehiculo SET Estado = 'En servicio' WHERE VehiculoID = @VehiculoID;
+    ELSE IF @NuevoEstado = 'Finalizada'
+        UPDATE Vehiculo SET Estado = 'Disponible'
+        WHERE VehiculoID = @VehiculoID AND Estado = 'En servicio';
+
+    INSERT INTO HistorialReserva (ReservaID, EstadoAnterior, EstadoNuevo, UsuarioID, Observacion)
+    VALUES (@ReservaID, @EstadoActual, @NuevoEstado, @UsuarioID, @Observacion);
+
+    COMMIT TRANSACTION;
+END
+GO
+
+-- 0 HistorialID, 1 ReservaID, 2 EstadoAnterior, 3 EstadoNuevo, 4 UsuarioNombre, 5 FechaCambio, 6 Observacion
+CREATE OR ALTER PROCEDURE SP_Historial_ListarPorReserva
+    @ReservaID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT h.HistorialID, h.ReservaID, ISNULL(h.EstadoAnterior, '') AS EstadoAnterior, h.EstadoNuevo,
+           e.Nombres + N' ' + e.Apellidos AS UsuarioNombre, h.FechaCambio,
+           ISNULL(h.Observacion, N'') AS Observacion
+    FROM HistorialReserva h
+    INNER JOIN Usuario u  ON u.UsuarioID = h.UsuarioID
+    INNER JOIN Empleado e ON e.EmpleadoID = u.EmpleadoID
+    WHERE h.ReservaID = @ReservaID
+    ORDER BY h.FechaCambio, h.HistorialID;
+END
+GO
+
+-- Contadores para los paneles (si @ConductorID tiene valor, solo sus servicios)
+CREATE OR ALTER PROCEDURE SP_Panel_Resumen
+    @ConductorID INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT Estado, COUNT(*) AS Total
+    FROM Reserva
+    WHERE @ConductorID IS NULL OR ConductorID = @ConductorID
+    GROUP BY Estado;
+END
+GO
+
+/* ================== 9. DATOS INICIALES ================== */
+INSERT INTO Rol (Nombre, Descripcion) VALUES
+ (N'Administrador', N'Administra usuarios, personal, vehiculos y consulta toda la operacion'),
+ (N'Asesor',        N'Registra y gestiona reservas, asigna conductores y vehiculos'),
+ (N'Conductor',     N'Ejecuta los servicios que tiene asignados');
+GO
+
+INSERT INTO Empleado (Nombres, Apellidos, DNI, Correo, Telefono, RolID, Licencia) VALUES
+ (N'Carla',  N'Administradora Prueba', '70000001', N'admin@monkyasiste.pe',     '999000001', 1, NULL),
+ (N'Luis',   N'Asesor Prueba',         '70000002', N'asesor@monkyasiste.pe',    '999000002', 2, NULL),
+ (N'Pedro',  N'Conductor Uno',         '70000003', N'conductor1@monkyasiste.pe','999000003', 3, 'Q12345678'),
+ (N'Marta',  N'Conductora Dos',        '70000004', N'conductor2@monkyasiste.pe','999000004', 3, 'Q87654321');
+GO
+
+-- Clave de todas las cuentas de prueba: Monky2026*  (hash BCrypt)
+INSERT INTO Usuario (EmpleadoID, Correo, Clave) VALUES
+ (1, N'admin@monkyasiste.pe',      '$2b$11$xdECwRK5UMoVxE6mpyiCM.RybXAE1o0oQl.2vWzLVsPXwhH4Tploe'),
+ (2, N'asesor@monkyasiste.pe',     '$2b$11$xdECwRK5UMoVxE6mpyiCM.RybXAE1o0oQl.2vWzLVsPXwhH4Tploe'),
+ (3, N'conductor1@monkyasiste.pe', '$2b$11$xdECwRK5UMoVxE6mpyiCM.RybXAE1o0oQl.2vWzLVsPXwhH4Tploe'),
+ (4, N'conductor2@monkyasiste.pe', '$2b$11$xdECwRK5UMoVxE6mpyiCM.RybXAE1o0oQl.2vWzLVsPXwhH4Tploe');
+GO
+
+INSERT INTO Vehiculo (Placa, Marca, Modelo, Anio, Capacidad, AdaptadoSillaRuedas, TieneRampa, TieneAnclajes, Estado) VALUES
+ ('ABC-123', N'Hyundai', N'H1 Adaptada',  2022, 5, 1, 1, 1, 'Disponible'),
+ ('DEF-456', N'Toyota',  N'Hiace Rampa',  2021, 8, 1, 1, 1, 'Disponible'),
+ ('GHI-789', N'Kia',     N'Rio Sedan',    2020, 4, 0, 0, 0, 'Disponible'),
+ ('JKL-012', N'Toyota',  N'Hiace Taller', 2019, 8, 1, 1, 1, 'En mantenimiento');
+GO
+
+/* ================== 10. PRUEBA RAPIDA (opcional) ==================
+DECLARE @id INT;
+EXEC SP_Reserva_Insertar N'Rosa Quispe','987654321','WhatsApp',N'Cita medica',
+     DATEADD(DAY,1,CAST(GETDATE() AS DATE)),'09:00',120,N'Av. Brasil 1200',N'Hospital Rebagliati',
+     N'Silla de ruedas',1,0,0,1,1,1,N'Baja con ayuda',2,@id OUTPUT;
+EXEC SP_Reserva_CambiarEstado @id,'Confirmada',2,N'Confirmada con la familia';
+EXEC SP_Vehiculo_Disponibles DATEADD(DAY,1,CAST(GETDATE() AS DATE)),'09:00',120,1,1,2;
+EXEC SP_Reserva_Asignar @id,3,1,2;
+EXEC SP_Historial_ListarPorReserva @id;
+================================================================== */

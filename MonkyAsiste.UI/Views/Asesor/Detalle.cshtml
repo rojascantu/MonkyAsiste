@@ -1,0 +1,106 @@
+@using MonkyAsiste.Domain.Entities
+@model DetalleReservaViewModel
+@{
+    Reserva r = Model.Reserva;
+    ViewData["Title"] = "Reserva N.º " + r.ReservaID;
+}
+<div data-tiempo-real data-reserva="@r.ReservaID">
+<div class="tarjeta">
+    <div class="encabezado">
+        <h2>Reserva N.º @r.ReservaID <span class="etiqueta @ReservasViewModel.claseEstado(r.Estado)">@r.Estado</span></h2>
+        <a class="btn btn-claro" asp-action="Reservas">&laquo; Volver al listado</a>
+    </div>
+
+    <partial name="_DatosReserva" model="r" />
+
+    @if (Model.PuedeEditar || Model.PuedeConfirmar)
+    {
+        <div class="barra-acciones">
+            @if (Model.PuedeEditar)
+            {
+                <a class="btn btn-claro" asp-action="Editar" asp-route-id="@r.ReservaID">Editar</a>
+            }
+            @if (Model.PuedeConfirmar)
+            {
+                <form method="post" asp-action="Confirmar" asp-route-id="@r.ReservaID">
+                    <button type="submit" class="btn">Confirmar reserva</button>
+                </form>
+            }
+        </div>
+    }
+</div>
+
+@if (Model.PuedeAsignar)
+{
+    <div class="tarjeta" style="margin-top:16px">
+        <h3 class="subtitulo-form" style="margin-top:0">@(r.Estado == "Asignada" ? "Reasignar conductor y vehículo" : "Asignar conductor y vehículo")</h3>
+        <p class="detalle">Se muestran solo los recursos libres el @r.FechaServicio.ToString("dd/MM/yyyy") a las @r.HoraServicio.ToString(@"hh\:mm")
+            (@r.DuracionEstimadaMin min) que cumplen lo que pide la reserva
+            (@(r.UsaSillaRuedas ? "silla de ruedas, " : "")@(r.RequiereRampa ? "rampa, " : "")@(1 + r.CantAcompanantes) pasajero(s)).</p>
+
+        @if (ViewBag.ErrorGrpc != null)
+        {
+            <div class="aviso">@ViewBag.ErrorGrpc</div>
+        }
+        else if (Model.Conductores.Count == 0 || Model.Vehiculos.Count == 0)
+        {
+            <div class="aviso">
+                @if (Model.Conductores.Count == 0) { <span>No hay conductores disponibles para ese horario. </span> }
+                @if (Model.Vehiculos.Count == 0) { <span>No hay vehículos disponibles que cumplan las necesidades de la reserva.</span> }
+            </div>
+        }
+        else
+        {
+            <form method="post" asp-action="Asignar" asp-route-id="@r.ReservaID">
+                <div class="form-grid">
+                    <div class="campo">
+                        <label for="conductorID">Conductor</label>
+                        <select id="conductorID" name="conductorID">
+                            <option value="0">-- Seleccione --</option>
+                            @foreach (var c in Model.Conductores)
+                            {
+                                <option value="@c.EmpleadoID" selected="@(Model.ConductorID == c.EmpleadoID)">@c.NombreCompleto (Lic. @c.Licencia)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="campo">
+                        <label for="vehiculoID">Vehículo</label>
+                        <select id="vehiculoID" name="vehiculoID">
+                            <option value="0">-- Seleccione --</option>
+                            @foreach (var v in Model.Vehiculos)
+                            {
+                                <option value="@v.VehiculoID" selected="@(Model.VehiculoID == v.VehiculoID)">@v.Placa - @v.Marca @v.Modelo (@v.Capacidad plazas)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn">@(r.Estado == "Asignada" ? "Reasignar" : "Asignar")</button>
+            </form>
+        }
+    </div>
+}
+
+@if (Model.PuedeCancelar)
+{
+    <div class="tarjeta" style="margin-top:16px">
+        <h3 class="subtitulo-form" style="margin-top:0">Cancelar reserva</h3>
+        <form method="post" asp-action="Cancelar" asp-route-id="@r.ReservaID" onsubmit="return confirm('¿Cancelar esta reserva? No se puede deshacer.');">
+            <div class="campo">
+                <label for="observacion">Motivo de la cancelación</label>
+                <textarea id="observacion" name="observacion" rows="2" maxlength="250" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-peligro">Cancelar reserva</button>
+        </form>
+    </div>
+}
+
+<div class="tarjeta" style="margin-top:16px">
+    <h3 class="subtitulo-form" style="margin-top:0">Historial de la reserva</h3>
+    <partial name="_Historial" model="Model.Historial" />
+</div>
+</div>
+
+@if (r.ConductorID > 0 && (r.Estado == "Asignada" || r.Estado == "En curso"))
+{
+    <partial name="_Chat" model="r.ReservaID" />
+}

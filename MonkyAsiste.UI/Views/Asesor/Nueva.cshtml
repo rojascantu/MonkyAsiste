@@ -1,0 +1,109 @@
+@model ReservaFormViewModel
+@{
+    ViewData["Title"] = "Nueva reserva";
+}
+<div class="tarjeta">
+    <h2>Nueva reserva</h2>
+
+    <form method="post" asp-controller="Asesor" asp-action="Nueva">
+        <div asp-validation-summary="ModelOnly" class="alerta-error"></div>
+
+        <h3 class="subtitulo-form">Pasajero</h3>
+        <div class="form-grid">
+            <div class="campo">
+                <label asp-for="PasajeroNombre">Nombre completo</label>
+                <input asp-for="PasajeroNombre" />
+                <span asp-validation-for="PasajeroNombre" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="PasajeroTelefono">Teléfono de contacto</label>
+                <input asp-for="PasajeroTelefono" inputmode="tel" />
+                <span asp-validation-for="PasajeroTelefono" class="error-campo"></span>
+            </div>
+        </div>
+
+        <h3 class="subtitulo-form">Solicitud</h3>
+        <div class="form-grid">
+            <div class="campo">
+                <label asp-for="CanalSolicitud">Canal de recepción</label>
+                <select asp-for="CanalSolicitud">
+                    <option value="">-- Seleccione --</option>
+                    @foreach (var c in ReservaFormViewModel.Canales)
+                    {
+                        <option value="@c" selected="@(Model.CanalSolicitud == c)">@c</option>
+                    }
+                </select>
+                <span asp-validation-for="CanalSolicitud" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="TipoServicio">Tipo de servicio</label>
+                <select asp-for="TipoServicio">
+                    <option value="">-- Seleccione --</option>
+                    @foreach (var t in ReservaFormViewModel.TiposServicio)
+                    {
+                        <option value="@t" selected="@(Model.TipoServicio == t)">@t</option>
+                    }
+                </select>
+                <span asp-validation-for="TipoServicio" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="FechaServicio">Fecha del traslado</label>
+                <input asp-for="FechaServicio" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="FechaServicio" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="HoraServicio">Hora del traslado</label>
+                <input asp-for="HoraServicio" type="time" />
+                <span asp-validation-for="HoraServicio" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="DuracionEstimadaMin">Duración estimada (minutos)</label>
+                <input asp-for="DuracionEstimadaMin" type="number" />
+                <span asp-validation-for="DuracionEstimadaMin" class="error-campo"></span>
+            </div>
+            <div class="campo"></div>
+            <div class="campo ancho">
+                <label asp-for="Origen">Dirección de origen</label>
+                <input asp-for="Origen" />
+                <span asp-validation-for="Origen" class="error-campo"></span>
+            </div>
+            <div class="campo ancho">
+                <label asp-for="Destino">Dirección de destino</label>
+                <input asp-for="Destino" />
+                <span asp-validation-for="Destino" class="error-campo"></span>
+            </div>
+        </div>
+
+        <h3 class="subtitulo-form">Necesidades de asistencia</h3>
+        <div class="form-grid">
+            <div class="campo">
+                <label asp-for="TipoApoyo">Tipo de movilidad o apoyo (opcional)</label>
+                <input asp-for="TipoApoyo" placeholder="Ej.: silla de ruedas plegable" />
+                <span asp-validation-for="TipoApoyo" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="CantAcompanantes">Cantidad de acompañantes</label>
+                <input asp-for="CantAcompanantes" type="number" min="0" />
+                <span asp-validation-for="CantAcompanantes" class="error-campo"></span>
+            </div>
+        </div>
+        <div class="checks">
+            <label><input asp-for="UsaSillaRuedas" /> Usa silla de ruedas</label>
+            <label><input asp-for="UsaMuletas" /> Usa muletas</label>
+            <label><input asp-for="UsaAndador" /> Usa andador</label>
+            <label><input asp-for="RequiereRampa" /> Necesita rampa</label>
+            <label><input asp-for="RequiereAyudaAbordaje" /> Necesita ayuda para abordar o descender</label>
+        </div>
+        <div class="campo">
+            <label asp-for="Observaciones">Observaciones para el traslado</label>
+            <textarea asp-for="Observaciones" rows="3"></textarea>
+            <span class="detalle">Escriba solo lo necesario para el traslado; no registre datos médicos.</span>
+            <span asp-validation-for="Observaciones" class="error-campo"></span>
+        </div>
+
+        <div class="paginacion">
+            <a class="btn btn-claro" asp-action="Reservas">Cancelar</a>
+            <button type="submit" class="btn">Registrar reserva</button>
+        </div>
+    </form>
+</div>

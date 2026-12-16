@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Panel del administrador";
+    Dictionary<string, int> totales = ViewBag.Totales;
+    int todas = totales.Values.Sum();
+}
+<div class="tarjeta" data-tiempo-real>
+    <h2>Panel del administrador</h2>
+    <p class="detalle">Bienvenido, @User.Identity?.Name. Reservas registradas: <strong>@todas</strong></p>
+    <div class="contadores">
+        @foreach (var est in ReservasViewModel.Estados)
+        {
+            <a class="contador" style="text-decoration:none;color:inherit" asp-action="Reservas" asp-route-estado="@est">
+                <strong>@totales.GetValueOrDefault(est)</strong>
+                <span class="etiqueta @ReservasViewModel.claseEstado(est)">@est</span>
+            </a>
+        }
+    </div>
+</div>

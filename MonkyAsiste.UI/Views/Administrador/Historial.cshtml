@@ -1,0 +1,30 @@
+@model HistorialViewModel
+@{
+    ViewData["Title"] = "Historial";
+}
+<div class="tarjeta">
+    <h2>Historial de operaciones</h2>
+    <form method="get" asp-controller="Administrador" asp-action="Historial" class="filtros">
+        <input type="number" name="reservaID" min="1" value="@Model.ReservaID" placeholder="N.º de reserva" />
+        <button type="submit" class="btn">Consultar</button>
+    </form>
+
+    @if (!Model.ReservaID.HasValue)
+    {
+        <p class="detalle">Escriba el número de una reserva para ver todos sus cambios de estado.</p>
+    }
+    else if (Model.Reserva == null)
+    {
+        <div class="aviso">No existe la reserva N.º @Model.ReservaID.</div>
+    }
+    else
+    {
+        <p>
+            <strong>Reserva N.º @Model.Reserva.ReservaID</strong> — @Model.Reserva.PasajeroNombre,
+            @Model.Reserva.FechaServicio.ToString("dd/MM/yyyy") @Model.Reserva.HoraServicio.ToString(@"hh\:mm")
+            <span class="etiqueta @ReservasViewModel.claseEstado(Model.Reserva.Estado)">@Model.Reserva.Estado</span>
+            <a class="btn btn-chico btn-claro" asp-action="Detalle" asp-route-id="@Model.Reserva.ReservaID">Ver reserva</a>
+        </p>
+        <partial name="_Historial" model="Model.Historial" />
+    }
+</div>

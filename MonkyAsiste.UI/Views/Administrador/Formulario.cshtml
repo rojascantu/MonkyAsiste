@@ -1,0 +1,88 @@
+@model EmpleadoFormViewModel
+@{
+    ViewData["Title"] = Model.EsNuevo ? "Nuevo empleado" : "Editar empleado";
+}
+<div class="tarjeta">
+    <h2>@ViewData["Title"]</h2>
+
+    <form method="post" asp-controller="Administrador" asp-action="@(Model.EsNuevo ? "Nuevo" : "Editar")">
+        <input type="hidden" asp-for="EmpleadoID" />
+        <div asp-validation-summary="ModelOnly" class="alerta-error"></div>
+
+        <div class="form-grid">
+            <div class="campo">
+                <label asp-for="Nombres">Nombres</label>
+                <input asp-for="Nombres" />
+                <span asp-validation-for="Nombres" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="Apellidos">Apellidos</label>
+                <input asp-for="Apellidos" />
+                <span asp-validation-for="Apellidos" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="DNI">DNI</label>
+                <input asp-for="DNI" maxlength="8" inputmode="numeric" />
+                <span asp-validation-for="DNI" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="Telefono">Teléfono</label>
+                <input asp-for="Telefono" inputmode="tel" />
+                <span asp-validation-for="Telefono" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="Correo">Correo (es su usuario de acceso)</label>
+                @if (Model.EsNuevo)
+                {
+                    <input asp-for="Correo" type="email" />
+                }
+                else
+                {
+                    <input asp-for="Correo" type="email" readonly />
+                }
+                <span asp-validation-for="Correo" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="RolID">Rol</label>
+                <select asp-for="RolID">
+                    <option value="0">-- Seleccione --</option>
+                    @foreach (var r in Model.Roles)
+                    {
+                        <option value="@r.RolID" data-conductor="@(r.Nombre == "Conductor" ? "true" : "false")" selected="@(Model.RolID == r.RolID)">@r.Nombre</option>
+                    }
+                </select>
+                <span asp-validation-for="RolID" class="error-campo"></span>
+            </div>
+            <div class="campo" id="cajaLicencia" style="display:none">
+                <label asp-for="Licencia">N.º de licencia (conductores)</label>
+                <input asp-for="Licencia" maxlength="20" />
+                <span asp-validation-for="Licencia" class="error-campo"></span>
+            </div>
+            @if (Model.EsNuevo)
+            {
+                <div class="campo">
+                    <label asp-for="Clave">Clave inicial</label>
+                    <input asp-for="Clave" type="password" autocomplete="new-password" />
+                    <span asp-validation-for="Clave" class="error-campo"></span>
+                </div>
+            }
+        </div>
+
+        <div class="paginacion">
+            <a class="btn btn-claro" asp-action="Personal">Cancelar</a>
+            <button type="submit" class="btn">@(Model.EsNuevo ? "Registrar empleado" : "Guardar cambios")</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    // MUESTRA EL CAMPO LICENCIA SOLO CUANDO EL ROL ELEGIDO ES CONDUCTOR
+    var combo = document.getElementById('RolID');
+    var caja = document.getElementById('cajaLicencia');
+    function mostrarLicencia() {
+        var op = combo.options[combo.selectedIndex];
+        caja.style.display = (op && op.dataset.conductor === 'true') ? 'block' : 'none';
+    }
+    combo.addEventListener('change', mostrarLicencia);
+    mostrarLicencia();
+</script>

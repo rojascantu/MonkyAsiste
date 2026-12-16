@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cliente de prueba - Web API MonkyAsiste</title>
+    <style>
+        body { font-family: "Segoe UI", Arial, sans-serif; background: #f2f6fa; color: #1f2d3d; margin: 0; padding: 16px; }
+        h1 { color: #0b4f6c; font-size: 22px; }
+        section { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+        h2 { margin-top: 0; font-size: 18px; color: #0b4f6c; }
+        input, select, button { padding: 8px; font-size: 15px; margin: 3px 0; }
+        button { background: #0b4f6c; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+        button.rojo { background: #b3261e; }
+        .fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        table { border-collapse: collapse; width: 100%; font-size: 14px; }
+        th { background: #eaf3f7; text-align: left; }
+        th, td { padding: 6px 8px; border-bottom: 1px solid #e6edf2; }
+        pre { background: #0f1b25; color: #cfe8f3; padding: 12px; border-radius: 8px; overflow: auto; max-height: 280px; font-size: 13px; }
+        .ok { color: #1b6b3a; } .mal { color: #b3261e; }
+    </style>
+</head>
+<body>
+    <h1>Cliente de prueba · Web API MonkyAsiste</h1>
+
+    <section>
+        <h2>Conexión</h2>
+        <div class="fila">
+            <label>URL base de la API:
+                <input id="base" size="32" placeholder="vacío = mismo sitio, o http://localhost:5180" />
+            </label>
+        </div>
+        <p class="detalle">Primero inicie sesión como <b>asesor</b> en MonkyAsiste (misma URL base). La API usa la cookie de esa sesión.</p>
+        <p>Último resultado: <b id="estado">—</b></p>
+    </section>
+
+    <section>
+        <h2>Reservas (GET / DELETE)</h2>
+        <div class="fila">
+            <select id="fEstado">
+                <option value="">Todos los estados</option>
+                <option>Pendiente</option><option>Confirmada</option><option>Asignada</option>
+                <option>En curso</option><option>Finalizada</option><option>Cancelada</option>
+            </select>
+            <button onclick="listar(1)">Listar</button>
+            <button onclick="listar(pagina - 1)">&laquo;</button>
+            <span id="paginaTxt"></span>
+            <button onclick="listar(pagina + 1)">&raquo;</button>
+        </div>
+        <table>
+            <thead><tr><th>N.º</th><th>Fecha</th><th>Pasajero</th><th>Recorrido</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="tbody"></tbody>
+        </table>
+    </section>
+
+    <section>
+        <h2>Nueva reserva (POST)</h2>
+        <div class="fila">
+            <input id="nNombre" placeholder="Pasajero" />
+            <input id="nTelefono" placeholder="Teléfono" />
+            <input id="nFecha" type="date" />
+            <input id="nHora" type="time" value="09:00" />
+        </div>
+        <div class="fila">
+            <input id="nOrigen" placeholder="Origen" />
+            <input id="nDestino" placeholder="Destino" />
+            <label><input id="nSilla" type="checkbox" /> Silla de ruedas</label>
+            <label><input id="nRampa" type="checkbox" /> Rampa</label>
+            <button onclick="crear()">Registrar</button>
+        </div>
+    </section>
+
+    <section>
+        <h2>Disponibilidad (GET)</h2>
+        <div class="fila">
+            <input id="dFecha" type="date" />
+            <input id="dHora" type="time" value="09:00" />
+            <label><input id="dSilla" type="checkbox" /> Silla</label>
+            <label><input id="dRampa" type="checkbox" /> Rampa</label>
+            <input id="dPasajeros" type="number" min="1" value="1" style="width:70px" />
+            <button onclick="disponibilidad()">Consultar</button>
+        </div>
+    </section>
+
+    <section>
+        <h2>Respuesta del servidor</h2>
+        <pre id="salida">Aún no hay respuestas.</pre>
+    </section>
+
+<script>
+    var pagina = 1;
+    var hoy = new Date().toISOString().substring(0, 10);
+    document.getElementById("nFecha").value = hoy;
+    document.getElementById("dFecha").value = hoy;
+
+    function valor(id) { return document.getElementById(id).value; }
+    function marcado(id) { return document.getElementById(id).checked; }
+
+    // LLAMADA GENERICA A LA API: fetch + JSON. credentials:"include" ENVIA LA COOKIE DE SESION
+    async function llamar(metodo, ruta, cuerpo) {
+        var opciones = { method: metodo, credentials: "include", headers: {} };
+        if (cuerpo) {
+            opciones.headers["Content-Type"] = "application/json";
+            opciones.body = JSON.stringify(cuerpo);
+        }
+        var respuesta;
+        try {
+            respuesta = await fetch(valor("base") + ruta, opciones);
+        } catch (e) {
+            mostrar(0, "No se pudo conectar (¿URL base correcta? ¿CORS?): " + e.message);
+            return null;
+        }
+        var texto = await respuesta.text();
+        var datos = null;
+        try { datos = texto ? JSON.parse(texto) : null; } catch (e) { datos = texto; }
+        mostrar(respuesta.status, datos);
+        return respuesta.ok ? datos : null;
+    }
+
+    function mostrar(codigo, datos) {
+        var estado = document.getElementById("estado");
+        estado.textContent = "HTTP " + codigo;
+        estado.className = (codigo >= 200 && codigo < 300) ? "ok" : "mal";
+        if (codigo === 401) estado.textContent += " (inicie sesión en MonkyAsiste)";
+        if (codigo === 403) estado.textContent += " (su rol no tiene permiso)";
+        document.getElementById("salida").textContent = datos === null ? "(sin contenido)" : JSON.stringify(datos, null, 2);
+    }
+
+    function celda(fila, texto) {
+        var td = document.createElement("td");
+        td.textContent = texto;
+        fila.appendChild(td);
+        return td;
+    }
+
+    async function listar(p) {
+        if (p < 1) p = 1;
+        var ruta = "/monky/api/reservas?pagina=" + p + "&tamanoPagina=5";
+        if (valor("fEstado")) ruta += "&estado=" + encodeURIComponent(valor("fEstado"));
+        var datos = await llamar("GET", ruta);
+        if (!datos) return;
+        pagina = datos.pagina;
+        document.getElementById("paginaTxt").textContent = "Página " + datos.pagina + " de " + datos.totalPaginas;
+        var tbody = document.getElementById("tbody");
+        tbody.innerHTML = "";
+        datos.datos.forEach(function (r) {
+            var tr = document.createElement("tr");
+            celda(tr, r.reservaID);
+            celda(tr, r.fecha + " " + r.hora);
+            celda(tr, r.pasajeroNombre);
+            celda(tr, r.origen + " → " + r.destino);
+            celda(tr, r.estado);
+            var td = document.createElement("td");
+            var boton = document.createElement("button");
+            boton.textContent = "Cancelar";
+            boton.className = "rojo";
+            boton.onclick = function () { cancelar(r.reservaID); };
+            td.appendChild(boton);
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function cancelar(id) {
+        var motivo = prompt("Motivo de la cancelación:");
+        if (!motivo) return;
+        await llamar("DELETE", "/monky/api/reservas/" + id + "?motivo=" + encodeURIComponent(motivo));
+        listar(pagina);
+    }
+
+    async function crear() {
+        var cuerpo = {
+            pasajeroNombre: valor("nNombre"),
+            pasajeroTelefono: valor("nTelefono"),
+            canalSolicitud: "WhatsApp",
+            tipoServicio: "Cita médica",
+            fechaServicio: valor("nFecha"),
+            horaServicio: valor("nHora"),
+            duracionEstimadaMin: 120,
+            origen: valor("nOrigen"),
+            destino: valor("nDestino"),
+            usaSillaRuedas: marcado("nSilla"),
+            requiereRampa: marcado("nRampa"),
+            cantAcompanantes: 0
+        };
+        var creada = await llamar("POST", "/monky/api/reservas", cuerpo);
+        if (creada) listar(1);
+    }
+
+    async function disponibilidad() {
+        var ruta = "/monky/api/disponibilidad?fecha=" + valor("dFecha") + "&hora=" + valor("dHora")
+                 + "&silla=" + marcado("dSilla") + "&rampa=" + marcado("dRampa") + "&pasajeros=" + valor("dPasajeros");
+        await llamar("GET", ruta);
+    }
+</script>
+</body>
+</html>

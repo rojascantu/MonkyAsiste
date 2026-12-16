@@ -1,0 +1,56 @@
+@using MonkyAsiste.Domain.Entities
+@model Reserva
+@{
+    ViewData["Title"] = "Servicio N.º " + Model.ReservaID;
+}
+<div class="tarjeta" data-tiempo-real data-reserva="@Model.ReservaID">
+    <div class="encabezado">
+        <h2>Servicio N.º @Model.ReservaID <span class="etiqueta @ReservasViewModel.claseEstado(Model.Estado)">@Model.Estado</span></h2>
+        <a class="btn btn-claro" asp-action="Servicios">&laquo; Mis servicios</a>
+    </div>
+
+    <h3 class="subtitulo-form">Cuándo y dónde</h3>
+    <div class="datos">
+        <div class="dato"><span>Fecha</span><strong>@Model.FechaServicio.ToString("dd/MM/yyyy")</strong></div>
+        <div class="dato"><span>Hora</span><strong>@Model.HoraServicio.ToString(@"hh\:mm")</strong></div>
+        <div class="dato"><span>Duración estimada</span><strong>@Model.DuracionEstimadaMin min</strong></div>
+        <div class="dato"><span>Vehículo</span><strong>@Model.VehiculoPlaca</strong></div>
+        <div class="dato"><span>Recoger en</span><strong>@Model.Origen</strong></div>
+        <div class="dato"><span>Llevar a</span><strong>@Model.Destino</strong></div>
+    </div>
+
+    <h3 class="subtitulo-form">Pasajero</h3>
+    <div class="datos">
+        <div class="dato"><span>Nombre</span><strong>@Model.PasajeroNombre</strong></div>
+        <div class="dato"><span>Teléfono</span><strong><a href="tel:@Model.PasajeroTelefono">@Model.PasajeroTelefono</a></strong></div>
+        <div class="dato"><span>Acompañantes</span><strong>@Model.CantAcompanantes</strong></div>
+        <div class="dato"><span>Tipo de apoyo</span><strong>@(Model.TipoApoyo == "" ? "—" : Model.TipoApoyo)</strong></div>
+    </div>
+    <p>
+        @if (Model.UsaSillaRuedas) { <span class="etiqueta etiqueta-azul">Silla de ruedas</span> }
+        @if (Model.UsaMuletas) { <span class="etiqueta etiqueta-azul">Muletas</span> }
+        @if (Model.UsaAndador) { <span class="etiqueta etiqueta-azul">Andador</span> }
+        @if (Model.RequiereRampa) { <span class="etiqueta etiqueta-azul">Rampa</span> }
+        @if (Model.RequiereAyudaAbordaje) { <span class="etiqueta etiqueta-azul">Ayuda para abordar o descender</span> }
+    </p>
+    <div class="dato"><span>Observaciones</span><strong>@(Model.Observaciones == "" ? "—" : Model.Observaciones)</strong></div>
+
+    @if (Model.Estado == "Asignada")
+    {
+        <form method="post" asp-action="Iniciar" asp-route-id="@Model.ReservaID" class="barra-acciones">
+            <button type="submit" class="btn btn-grande">Iniciar servicio</button>
+        </form>
+    }
+    else if (Model.Estado == "En curso")
+    {
+        <form method="post" asp-action="Finalizar" asp-route-id="@Model.ReservaID" class="barra-acciones"
+              onsubmit="return confirm('¿Confirma que el traslado terminó?');">
+            <button type="submit" class="btn btn-grande btn-ok">Finalizar servicio</button>
+        </form>
+    }
+</div>
+
+@if (Model.Estado == "Asignada" || Model.Estado == "En curso")
+{
+    <partial name="_Chat" model="Model.ReservaID" />
+}

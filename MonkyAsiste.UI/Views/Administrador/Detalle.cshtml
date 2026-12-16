@@ -1,0 +1,18 @@
+@using MonkyAsiste.Domain.Entities
+@model DetalleReservaViewModel
+@{
+    Reserva r = Model.Reserva;
+    ViewData["Title"] = "Reserva N.º " + r.ReservaID;
+}
+<div class="tarjeta">
+    <div class="encabezado">
+        <h2>Reserva N.º @r.ReservaID <span class="etiqueta @ReservasViewModel.claseEstado(r.Estado)">@r.Estado</span></h2>
+        <a class="btn btn-claro" asp-action="Reservas">&laquo; Volver al listado</a>
+    </div>
+    <partial name="_DatosReserva" model="r" />
+</div>
+
+<div class="tarjeta" style="margin-top:16px">
+    <h3 class="subtitulo-form" style="margin-top:0">Historial de la reserva</h3>
+    <partial name="_Historial" model="Model.Historial" />
+</div>

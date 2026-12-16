@@ -1,0 +1,11 @@
+@{
+    ViewData["Title"] = "Panel del asesor";
+}
+<div class="tarjeta">
+    <h2>Panel del asesor</h2>
+    <p>Bienvenido, @User.Identity?.Name.</p>
+    <p class="detalle">UsuarioID: @User.FindFirst(ClaimTypes.NameIdentifier)?.Value |
+        EmpleadoID: @User.FindFirst("EmpleadoID")?.Value |
+        Correo: @User.FindFirst(ClaimTypes.Email)?.Value</p>
+    <p>Aquí irán: nueva reserva, reservas pendientes y asignaciones.</p>
+</div>

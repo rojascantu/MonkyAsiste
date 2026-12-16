@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+// CONTRATO gRPC DE MonkyAsiste: CONSULTA DE DISPONIBILIDAD
+// (EL NAMESPACE NO LLEVA LA PALABRA "Grpc" PARA NO CHOCAR CON Grpc.Core)
+option csharp_namespace = "MonkyAsiste.UI.Contratos";
+
+package monky;
+
+service Disponibilidad {
+  // UN SOLO METODO: DADO UN HORARIO Y LAS NECESIDADES, DEVUELVE LO QUE ESTA LIBRE
+  rpc Consultar (ConsultaRequest) returns (DisponibilidadReply);
+}
+
+message ConsultaRequest {
+  string fecha = 1;              // aaaa-mm-dd
+  string hora = 2;               // HH:mm
+  int32 duracion_min = 3;        // 15 a 720
+  bool silla = 4;                // usa silla de ruedas
+  bool rampa = 5;                // requiere rampa
+  int32 pasajeros = 6;           // 1 a 11 (pasajero + acompanantes)
+  int32 excluir_reserva_id = 7;  // 0 = ninguna; sirve para reasignar
+}
+
+message ConductorMsg {
+  int32 empleado_id = 1;
+  string nombres = 2;
+  string apellidos = 3;
+  string telefono = 4;
+  string licencia = 5;
+}
+
+message VehiculoMsg {
+  int32 vehiculo_id = 1;
+  string placa = 2;
+  string marca = 3;
+  string modelo = 4;
+  int32 anio = 5;
+  int32 capacidad = 6;
+  bool adaptado_silla_ruedas = 7;
+  bool tiene_rampa = 8;
+  bool tiene_anclajes = 9;
+}
+
+message DisponibilidadReply {
+  repeated ConductorMsg conductores = 1;
+  repeated VehiculoMsg vehiculos = 2;
+}

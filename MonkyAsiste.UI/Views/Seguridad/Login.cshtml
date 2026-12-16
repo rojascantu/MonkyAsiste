@@ -1,0 +1,33 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iniciar sesión - MonkyAsiste</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body class="fondo-login">
+    <div class="login-caja">
+        <h1>MonkyAsiste</h1>
+        <p class="subtitulo">Gestión de servicios de movilidad asistida</p>
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alerta-error">@TempData["Error"]</div>
+        }
+
+        <form asp-controller="Seguridad" asp-action="IniciarSesion" method="post">
+            <label for="correo">Correo</label>
+            <input type="email" id="correo" name="correo" required autofocus />
+
+            <label for="clave">Clave</label>
+            <input type="password" id="clave" name="clave" required />
+
+            <button type="submit" class="btn-principal">Ingresar</button>
+        </form>
+    </div>
+</body>
+</html>

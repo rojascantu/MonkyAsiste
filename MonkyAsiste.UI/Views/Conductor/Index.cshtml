@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Panel del conductor";
+}
+<div class="tarjeta" data-tiempo-real>
+    <h2>Hola, @User.Identity?.Name</h2>
+    <p class="detalle">Resumen de sus servicios</p>
+    <div class="contadores">
+        <div class="contador"><strong>@ViewBag.PorRealizar</strong>Por realizar</div>
+        <div class="contador"><strong>@ViewBag.EnCurso</strong>En curso</div>
+        <div class="contador"><strong>@ViewBag.Finalizados</strong>Finalizados</div>
+    </div>
+    <div class="barra-acciones">
+        <a class="btn btn-grande" asp-action="Servicios" asp-route-estado="Asignada">Ver servicios por realizar</a>
+    </div>
+</div>

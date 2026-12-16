@@ -1,0 +1,31 @@
+@using MonkyAsiste.Domain.Entities
+@model List<HistorialReserva>
+<div class="tabla-caja">
+    <table class="tabla">
+        <thead>
+            <tr><th>Fecha y hora</th><th>Cambio</th><th>Realizado por</th><th>Observación</th></tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="4" class="sin-datos">Sin movimientos registrados.</td></tr>
+            }
+            @foreach (var h in Model)
+            {
+                <tr>
+                    <td>@h.FechaCambio.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>
+                        @if (h.EstadoAnterior != "")
+                        {
+                            <span class="etiqueta @ReservasViewModel.claseEstado(h.EstadoAnterior)">@h.EstadoAnterior</span>
+                            <span> → </span>
+                        }
+                        <span class="etiqueta @ReservasViewModel.claseEstado(h.EstadoNuevo)">@h.EstadoNuevo</span>
+                    </td>
+                    <td>@h.UsuarioNombre</td>
+                    <td>@(h.Observacion == "" ? "—" : h.Observacion)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

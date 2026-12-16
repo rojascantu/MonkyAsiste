@@ -1,0 +1,80 @@
+@model ReservasViewModel
+@{
+    ViewData["Title"] = "Reservas";
+    int desde = Model.TotalRegistros == 0 ? 0 : (Model.Pagina - 1) * Model.TamanoPagina + 1;
+    int hasta = desde == 0 ? 0 : desde + Model.Reservas.Count - 1;
+    string fechaTexto = Model.Fecha.HasValue ? Model.Fecha.Value.ToString("yyyy-MM-dd") : "";
+}
+<div class="tarjeta">
+    <div class="encabezado">
+        <h2>Reservas</h2>
+        <a class="btn" asp-action="Nueva">+ Nueva reserva</a>
+    </div>
+
+    <form method="get" asp-controller="Asesor" asp-action="Reservas" class="filtros">
+        <input type="text" name="buscar" value="@Model.Buscar" placeholder="Pasajero o teléfono" />
+        <select name="estado">
+            <option value="">Todos los estados</option>
+            @foreach (var est in ReservasViewModel.Estados)
+            {
+                <option value="@est" selected="@(Model.Estado == est)">@est</option>
+            }
+        </select>
+        <input type="date" name="fecha" value="@fechaTexto" />
+        <button type="submit" class="btn">Buscar</button>
+        <a class="btn btn-claro" asp-action="Reservas">Limpiar</a>
+    </form>
+
+    <div data-tiempo-real>
+
+    <div class="tabla-caja">
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>N.º</th><th>Fecha y hora</th><th>Pasajero</th><th>Servicio</th>
+                    <th>Recorrido</th><th>Estado</th><th>Conductor / vehículo</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Reservas.Count == 0)
+                {
+                    <tr><td colspan="8" class="sin-datos">No se encontraron reservas.</td></tr>
+                }
+                @foreach (var r in Model.Reservas)
+                {
+                    <tr>
+                        <td>@r.ReservaID</td>
+                        <td>@r.FechaServicio.ToString("dd/MM/yyyy")<br /><span class="detalle">@r.HoraServicio.ToString(@"hh\:mm")</span></td>
+                        <td>@r.PasajeroNombre<br /><span class="detalle">@r.PasajeroTelefono</span></td>
+                        <td>@r.TipoServicio<br /><span class="detalle">@r.CanalSolicitud</span></td>
+                        <td>@r.Origen<br /><span class="detalle">→ @r.Destino</span></td>
+                        <td><span class="etiqueta @ReservasViewModel.claseEstado(r.Estado)">@r.Estado</span></td>
+                        <td>
+                            @if (r.ConductorID == 0)
+                            {
+                                <span class="detalle">Sin asignar</span>
+                            }
+                            else
+                            {
+                                @r.ConductorNombre<br /><span class="detalle">@r.VehiculoPlaca</span>
+                            }
+                        </td>
+                        <td class="acciones"><a class="btn btn-chico" asp-action="Detalle" asp-route-id="@r.ReservaID">Ver</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="paginacion">
+        <span class="detalle">Mostrando @desde - @hasta de @Model.TotalRegistros reservas</span>
+        <div class="botones">
+            <a class="btn btn-claro @(Model.Pagina <= 1 ? "btn-off" : "")"
+               asp-action="Reservas" asp-route-buscar="@Model.Buscar" asp-route-estado="@Model.Estado" asp-route-fecha="@fechaTexto" asp-route-pagina="@(Model.Pagina - 1)">&laquo; Anterior</a>
+            <span class="detalle" style="align-self:center">Página @Model.Pagina de @Model.TotalPaginas</span>
+            <a class="btn btn-claro @(Model.Pagina >= Model.TotalPaginas ? "btn-off" : "")"
+               asp-action="Reservas" asp-route-buscar="@Model.Buscar" asp-route-estado="@Model.Estado" asp-route-fecha="@fechaTexto" asp-route-pagina="@(Model.Pagina + 1)">Siguiente &raquo;</a>
+        </div>
+    </div>
+    </div>
+</div>

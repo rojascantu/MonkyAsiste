@@ -1,0 +1,124 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using MonkyAsiste.Application.Services;
+using MonkyAsiste.Domain.Interfaces;
+using MonkyAsiste.Infrastructure.Persistence;
+using MonkyAsiste.Infrastructure.Repositories;
+using MonkyAsiste.UI.Contratos;
+using MonkyAsiste.UI.GrpcServicios;
+using MonkyAsiste.UI.Hubs;
+using MonkyAsiste.UI.Models;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllersWithViews();
+
+// AUTENTICACION POR COOKIE
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(opts =>
+    {
+        opts.LoginPath = "/Seguridad/Login";                 // si no ha iniciado sesion
+        opts.AccessDeniedPath = "/Seguridad/AccesoDenegado"; // si su rol no tiene permiso
+        opts.ExpireTimeSpan = TimeSpan.FromHours(8);         // duracion de la sesion
+        opts.SlidingExpiration = true;                       // se renueva mientras use el sistema
+
+        // EN LA API NO SE REDIRIGE A LA PAGINA DE LOGIN: SE RESPONDE 401 (sin sesion) O 403 (sin permiso)
+        opts.Events.OnRedirectToLogin = ctx =>
+        {
+            if (ctx.Request.Path.StartsWithSegments("/monky/api") || ctx.Request.Path.StartsWithSegments("/monkyHub"))
+                ctx.Response.StatusCode = 401;
+            else
+                ctx.Response.Redirect(ctx.RedirectUri);
+            return Task.CompletedTask;
+        };
+        opts.Events.OnRedirectToAccessDenied = ctx =>
+        {
+            if (ctx.Request.Path.StartsWithSegments("/monky/api"))
+                ctx.Response.StatusCode = 403;
+            else
+                ctx.Response.Redirect(ctx.RedirectUri);
+            return Task.CompletedTask;
+        };
+    });
+
+// CORS: SOLO LOS ORIGENES DEL appsettings.json PUEDEN LLAMAR A LA API DESDE OTRO SITIO
+string[] origenes = builder.Configuration.GetSection("Cors:Origenes").Get<string[]>() ?? new string[0];
+builder.Services.AddCors(opts =>
+{
+    opts.AddPolicy("ClientesApi", policy =>
+        policy.WithOrigins(origenes)
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials());   // PERMITE ENVIAR LA COOKIE DE SESION
+});
+
+// SignalR: COMUNICACION EN TIEMPO REAL (NOTIFICACIONES Y CHAT)
+builder.Services.AddSignalR();
+builder.Services.AddScoped<NotificadorTiempoReal>();
+
+// gRPC SERVIDOR: SE ACTIVA gRPC Y SE PROTEGE CON LA CLAVE DE API (INTERCEPTOR)
+builder.Services.AddGrpc(opts => opts.Interceptors.Add<ClaveApiInterceptor>());
+if (builder.Environment.IsDevelopment())
+    builder.Services.AddGrpcReflection();   // SOLO EN DESARROLLO: PERMITE PROBAR CON grpcurl SIN EL .proto
+
+// gRPC CLIENTE: LA WEB (Asesor) LLAMA AL SERVICIO POR RED USANDO LA URL DE appsettings (Grpc:Url)
+var clienteGrpc = builder.Services.AddGrpcClient<Disponibilidad.DisponibilidadClient>(opts =>
+{
+    opts.Address = new Uri(builder.Configuration["Grpc:Url"] ?? "https://localhost:7180");
+});
+if (builder.Environment.IsDevelopment())
+{
+    // EN DESARROLLO SE ACEPTA EL CERTIFICADO DE PRUEBA (EVITA EL ERROR DE CERTIFICADO)
+    clienteGrpc.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+    });
+}
+builder.Services.AddScoped<DisponibilidadGrpcCliente>();
+
+// INYECCION DE DEPENDENCIAS: se registra cada clase que otra va a pedir por su constructor
+builder.Services.AddScoped<AppDbContext>();
+builder.Services.AddScoped<IRol, RolRepository>();
+builder.Services.AddScoped<IUsuario, UsuarioRepository>();
+builder.Services.AddScoped<IEmpleado, EmpleadoRepository>();
+builder.Services.AddScoped<IVehiculo, VehiculoRepository>();
+builder.Services.AddScoped<IReserva, ReservaRepository>();
+builder.Services.AddScoped<IHistorial, HistorialRepository>();
+builder.Services.AddScoped<IRolService, RolService>();
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<IEmpleadoService, EmpleadoService>();
+builder.Services.AddScoped<IVehiculoService, VehiculoService>();
+builder.Services.AddScoped<IReservaService, ReservaService>();
+builder.Services.AddScoped<IHistorialService, HistorialService>();
+builder.Services.AddScoped<RolModel>();
+builder.Services.AddScoped<UsuarioModel>();
+builder.Services.AddScoped<EmpleadoModel>();
+builder.Services.AddScoped<VehiculoModel>();
+builder.Services.AddScoped<ReservaModel>();
+builder.Services.AddScoped<HistorialModel>();
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseStaticFiles();
+app.UseRouting();
+app.UseCors("ClientesApi"); // ENTRE UseRouting Y UseAuthentication
+app.UseAuthentication(); // QUIEN ERES (siempre antes de UseAuthorization)
+app.UseAuthorization();  // QUE PUEDES HACER
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Seguridad}/{action=Login}/{id?}");
+
+// ENDPOINT DEL HUB (EL NAVEGADOR SE CONECTA A /monkyHub)
+app.MapHub<MonkyHub>("/monkyHub");
+
+// ENDPOINTS gRPC
+app.MapGrpcService<DisponibilidadGrpcService>();
+if (app.Environment.IsDevelopment())
+    app.MapGrpcReflectionService();
+
+app.Run();

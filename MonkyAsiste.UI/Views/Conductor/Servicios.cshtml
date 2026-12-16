@@ -1,0 +1,54 @@
+@model ReservasViewModel
+@{
+    ViewData["Title"] = "Mis servicios";
+    string fechaTexto = Model.Fecha.HasValue ? Model.Fecha.Value.ToString("yyyy-MM-dd") : "";
+    string[] estadosConductor = { "Asignada", "En curso", "Finalizada", "Cancelada" };
+}
+<div class="tarjeta">
+    <h2>Mis servicios</h2>
+
+    <form method="get" asp-controller="Conductor" asp-action="Servicios" class="filtros">
+        <select name="estado">
+            <option value="">Todos los estados</option>
+            @foreach (var est in estadosConductor)
+            {
+                <option value="@est" selected="@(Model.Estado == est)">@est</option>
+            }
+        </select>
+        <input type="date" name="fecha" value="@fechaTexto" />
+        <button type="submit" class="btn">Filtrar</button>
+        <a class="btn btn-claro" asp-action="Servicios">Limpiar</a>
+    </form>
+
+    <div data-tiempo-real>
+
+    @if (Model.Reservas.Count == 0)
+    {
+        <p class="sin-datos">No tiene servicios para mostrar.</p>
+    }
+    @foreach (var r in Model.Reservas)
+    {
+        <div class="servicio">
+            <div class="servicio-cab">
+                <span class="hora">@r.HoraServicio.ToString(@"hh\:mm")</span>
+                <span class="detalle">@r.FechaServicio.ToString("dd/MM/yyyy")</span>
+                <span class="etiqueta @ReservasViewModel.claseEstado(r.Estado)">@r.Estado</span>
+            </div>
+            <p><strong>@r.PasajeroNombre</strong></p>
+            <p class="detalle">@r.Origen → @r.Destino</p>
+            <p class="detalle">Vehículo: @r.VehiculoPlaca</p>
+            <a class="btn btn-grande" asp-action="Detalle" asp-route-id="@r.ReservaID">Ver servicio</a>
+        </div>
+    }
+
+    <div class="paginacion">
+        <span class="detalle">Página @Model.Pagina de @Model.TotalPaginas (@Model.TotalRegistros servicios)</span>
+        <div class="botones">
+            <a class="btn btn-claro @(Model.Pagina <= 1 ? "btn-off" : "")"
+               asp-action="Servicios" asp-route-estado="@Model.Estado" asp-route-fecha="@fechaTexto" asp-route-pagina="@(Model.Pagina - 1)">&laquo; Anterior</a>
+            <a class="btn btn-claro @(Model.Pagina >= Model.TotalPaginas ? "btn-off" : "")"
+               asp-action="Servicios" asp-route-estado="@Model.Estado" asp-route-fecha="@fechaTexto" asp-route-pagina="@(Model.Pagina + 1)">Siguiente &raquo;</a>
+        </div>
+    </div>
+    </div>
+</div>

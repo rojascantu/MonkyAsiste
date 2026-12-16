@@ -1,0 +1,79 @@
+@model PersonalViewModel
+@{
+    ViewData["Title"] = "Personal";
+    int desde = Model.TotalRegistros == 0 ? 0 : (Model.Pagina - 1) * Model.TamanoPagina + 1;
+    int hasta = desde == 0 ? 0 : desde + Model.Empleados.Count - 1;
+    string miID = User.FindFirst("EmpleadoID")?.Value ?? "";
+}
+<div class="tarjeta">
+    <div class="encabezado">
+        <h2>Personal</h2>
+        <a class="btn" asp-action="Nuevo">+ Nuevo empleado</a>
+    </div>
+
+    @* FILTROS: FORMULARIO GET, SE ENVIAN POR LA URL *@
+    <form method="get" asp-controller="Administrador" asp-action="Personal" class="filtros">
+        <input type="text" name="buscar" value="@Model.Buscar" placeholder="Buscar por nombre o DNI" />
+        <select name="rolID">
+            <option value="">Todos los roles</option>
+            @foreach (var r in Model.Roles)
+            {
+                <option value="@r.RolID" selected="@(Model.RolID == r.RolID)">@r.Nombre</option>
+            }
+        </select>
+        <button type="submit" class="btn">Buscar</button>
+        <a class="btn btn-claro" asp-action="Personal">Limpiar</a>
+    </form>
+
+    <div class="tabla-caja">
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Empleado</th><th>DNI</th><th>Correo</th><th>Teléfono</th>
+                    <th>Rol</th><th>Licencia</th><th>Estado</th><th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Empleados.Count == 0)
+                {
+                    <tr><td colspan="8" class="sin-datos">No se encontraron empleados.</td></tr>
+                }
+                @foreach (var e in Model.Empleados)
+                {
+                    <tr>
+                        <td>@e.NombreCompleto</td>
+                        <td>@e.DNI</td>
+                        <td>@e.Correo</td>
+                        <td>@e.Telefono</td>
+                        <td>@e.RolNombre</td>
+                        <td>@(string.IsNullOrEmpty(e.Licencia) ? "-" : e.Licencia)</td>
+                        <td><span class="etiqueta @(e.Estado == "Activo" ? "etiqueta-ok" : "etiqueta-off")">@e.Estado</span></td>
+                        <td class="acciones">
+                            <a class="btn btn-claro btn-chico" asp-action="Editar" asp-route-id="@e.EmpleadoID">Editar</a>
+                            @if (e.EmpleadoID.ToString() != miID)
+                            {
+                                <form method="post" asp-action="CambiarEstado" style="display:inline"
+                                      onsubmit="return confirm('¿Seguro que desea @(e.Estado == "Activo" ? "desactivar" : "activar") a este empleado?');">
+                                    <input type="hidden" name="id" value="@e.EmpleadoID" />
+                                    <input type="hidden" name="estado" value="@(e.Estado == "Activo" ? "Inactivo" : "Activo")" />
+                                    <button type="submit" class="btn btn-chico @(e.Estado == "Activo" ? "btn-peligro" : "")">@(e.Estado == "Activo" ? "Desactivar" : "Activar")</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="paginacion">
+        <span class="detalle">Mostrando @desde - @hasta de @Model.TotalRegistros empleados</span>
+        <div class="botones">
+            <a class="btn btn-claro @(Model.Pagina <= 1 ? "btn-off" : "")"
+               asp-action="Personal" asp-route-buscar="@Model.Buscar" asp-route-rolID="@Model.RolID" asp-route-pagina="@(Model.Pagina - 1)">&laquo; Anterior</a>
+            <span class="detalle" style="align-self:center">Página @Model.Pagina de @Model.TotalPaginas</span>
+            <a class="btn btn-claro @(Model.Pagina >= Model.TotalPaginas ? "btn-off" : "")"
+               asp-action="Personal" asp-route-buscar="@Model.Buscar" asp-route-rolID="@Model.RolID" asp-route-pagina="@(Model.Pagina + 1)">Siguiente &raquo;</a>
+        </div>
+    </div>
+</div>

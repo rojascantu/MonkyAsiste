@@ -1,0 +1,71 @@
+@{
+    // DATOS PARA EL MENU: ROL Y PAGINA ACTUAL
+    string rol = User.FindFirst(ClaimTypes.Role)?.Value ?? "";
+    string controlador = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string accion = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - MonkyAsiste</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <header class="barra">
+        <div class="barra-izq">
+            <button type="button" class="btn-menu" onclick="document.body.classList.toggle('menu-abierto')" aria-label="Abrir menú">&#9776;</button>
+            <span class="marca">MonkyAsiste</span>
+        </div>
+        <div class="usuario">
+            <span id="indicador-vivo" class="vivo vivo-no" title="Conectando...">&#9679;</span>
+            <span class="nombre-usuario">@User.Identity?.Name</span>
+            <span class="rol">@rol</span>
+            <form asp-controller="Seguridad" asp-action="CerrarSesion" method="post">
+                <button type="submit" class="btn-salir">Cerrar sesión</button>
+            </form>
+        </div>
+    </header>
+
+    <div class="cuerpo">
+        <nav class="menu-lateral">
+            @if (rol == "Administrador")
+            {
+                <a class="@(controlador == "Administrador" && accion == "Index" ? "activo" : "")" asp-controller="Administrador" asp-action="Index">Inicio</a>
+                <a class="@(controlador == "Administrador" && accion == "Personal" ? "activo" : "")" asp-controller="Administrador" asp-action="Personal">Personal</a>
+                <a class="@(controlador == "Vehiculo" ? "activo" : "")" asp-controller="Vehiculo" asp-action="Index">Vehículos</a>
+                <a class="@(controlador == "Administrador" && (accion == "Reservas" || accion == "Detalle") ? "activo" : "")" asp-controller="Administrador" asp-action="Reservas">Reservas</a>
+                <a class="@(controlador == "Administrador" && accion == "Historial" ? "activo" : "")" asp-controller="Administrador" asp-action="Historial">Historial</a>
+            }
+            else if (rol == "Asesor")
+            {
+                <a class="@(controlador == "Asesor" && accion == "Index" ? "activo" : "")" asp-controller="Asesor" asp-action="Index">Inicio</a>
+                <a class="@(controlador == "Asesor" && accion == "Nueva" ? "activo" : "")" asp-controller="Asesor" asp-action="Nueva">Nueva reserva</a>
+                <a class="@(controlador == "Asesor" && (accion == "Reservas" || accion == "Detalle" || accion == "Editar") ? "activo" : "")" asp-controller="Asesor" asp-action="Reservas">Reservas</a>
+            }
+            else if (rol == "Conductor")
+            {
+                <a class="@(controlador == "Conductor" && accion == "Index" ? "activo" : "")" asp-controller="Conductor" asp-action="Index">Inicio</a>
+                <a class="@(controlador == "Conductor" && accion != "Index" ? "activo" : "")" asp-controller="Conductor" asp-action="Servicios">Mis servicios</a>
+            }
+        </nav>
+
+        <main class="contenido">
+            @if (TempData["Mensaje"] != null)
+            {
+                <div class="alerta-ok">@TempData["Mensaje"]</div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alerta-error">@TempData["Error"]</div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+
+    <div id="toast-caja" class="toast-caja"></div>
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script src="~/js/tiempo-real.js"></script>
+</body>
+</html>

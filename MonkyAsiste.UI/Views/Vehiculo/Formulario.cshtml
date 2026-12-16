@@ -1,0 +1,52 @@
+@model VehiculoFormViewModel
+@{
+    ViewData["Title"] = Model.EsNuevo ? "Nuevo vehículo" : "Editar vehículo";
+}
+<div class="tarjeta">
+    <h2>@ViewData["Title"]</h2>
+
+    <form method="post" asp-controller="Vehiculo" asp-action="@(Model.EsNuevo ? "Nuevo" : "Editar")">
+        <input type="hidden" asp-for="VehiculoID" />
+        <div asp-validation-summary="ModelOnly" class="alerta-error"></div>
+
+        <div class="form-grid">
+            <div class="campo">
+                <label asp-for="Placa">Placa</label>
+                <input asp-for="Placa" maxlength="10" style="text-transform:uppercase" />
+                <span asp-validation-for="Placa" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="Marca">Marca</label>
+                <input asp-for="Marca" />
+                <span asp-validation-for="Marca" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="Modelo">Modelo</label>
+                <input asp-for="Modelo" />
+                <span asp-validation-for="Modelo" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="Anio">Año</label>
+                <input asp-for="Anio" type="number" />
+                <span asp-validation-for="Anio" class="error-campo"></span>
+            </div>
+            <div class="campo">
+                <label asp-for="Capacidad">Capacidad (pasajeros)</label>
+                <input asp-for="Capacidad" type="number" />
+                <span asp-validation-for="Capacidad" class="error-campo"></span>
+            </div>
+        </div>
+
+        <h3 class="subtitulo-form">Accesibilidad</h3>
+        <div class="checks">
+            <label><input asp-for="AdaptadoSillaRuedas" /> Adaptado para silla de ruedas</label>
+            <label><input asp-for="TieneRampa" /> Cuenta con rampa</label>
+            <label><input asp-for="TieneAnclajes" /> Cuenta con anclajes de sujeción</label>
+        </div>
+
+        <div class="paginacion">
+            <a class="btn btn-claro" asp-action="Index">Cancelar</a>
+            <button type="submit" class="btn">@(Model.EsNuevo ? "Registrar vehículo" : "Guardar cambios")</button>
+        </div>
+    </form>
+</div>

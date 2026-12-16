@@ -1,0 +1,46 @@
+@using MonkyAsiste.Domain.Entities
+@model Reserva
+@{
+    // DATOS DE LA RESERVA (LOS USAN EL DETALLE DEL ASESOR Y EL DEL ADMINISTRADOR)
+    Reserva r = Model;
+    bool sinAsignar = r.ConductorID == 0;
+}
+<h3 class="subtitulo-form">Pasajero y servicio</h3>
+    <div class="datos">
+        <div class="dato"><span>Pasajero</span><strong>@r.PasajeroNombre</strong></div>
+        <div class="dato"><span>Teléfono</span><strong>@r.PasajeroTelefono</strong></div>
+        <div class="dato"><span>Canal de recepción</span><strong>@r.CanalSolicitud</strong></div>
+        <div class="dato"><span>Tipo de servicio</span><strong>@r.TipoServicio</strong></div>
+        <div class="dato"><span>Fecha</span><strong>@r.FechaServicio.ToString("dd/MM/yyyy")</strong></div>
+        <div class="dato"><span>Hora</span><strong>@r.HoraServicio.ToString(@"hh\:mm")</strong></div>
+        <div class="dato"><span>Duración estimada</span><strong>@r.DuracionEstimadaMin min</strong></div>
+        <div class="dato"><span>Registrada el</span><strong>@r.FechaRegistro.ToString("dd/MM/yyyy HH:mm")</strong></div>
+        <div class="dato"><span>Origen</span><strong>@r.Origen</strong></div>
+        <div class="dato"><span>Destino</span><strong>@r.Destino</strong></div>
+    </div>
+
+    <h3 class="subtitulo-form">Necesidades de asistencia</h3>
+    <div class="datos">
+        <div class="dato"><span>Tipo de apoyo</span><strong>@(r.TipoApoyo == "" ? "—" : r.TipoApoyo)</strong></div>
+        <div class="dato"><span>Acompañantes</span><strong>@r.CantAcompanantes</strong></div>
+    </div>
+    <p>
+        @if (r.UsaSillaRuedas) { <span class="etiqueta etiqueta-azul">Silla de ruedas</span> }
+        @if (r.UsaMuletas) { <span class="etiqueta etiqueta-azul">Muletas</span> }
+        @if (r.UsaAndador) { <span class="etiqueta etiqueta-azul">Andador</span> }
+        @if (r.RequiereRampa) { <span class="etiqueta etiqueta-azul">Rampa</span> }
+        @if (r.RequiereAyudaAbordaje) { <span class="etiqueta etiqueta-azul">Ayuda para abordar o descender</span> }
+        @if (!r.UsaSillaRuedas && !r.UsaMuletas && !r.UsaAndador && !r.RequiereRampa && !r.RequiereAyudaAbordaje)
+        {
+            <span class="detalle">Sin necesidades marcadas.</span>
+        }
+    </p>
+    <div class="dato"><span>Observaciones</span><strong>@(r.Observaciones == "" ? "—" : r.Observaciones)</strong></div>
+
+    <h3 class="subtitulo-form">Operación</h3>
+    <div class="datos">
+        <div class="dato"><span>Asesor responsable</span><strong>@r.AsesorNombre</strong></div>
+        <div class="dato"><span>Conductor</span><strong>@(sinAsignar ? "Sin asignar" : r.ConductorNombre)</strong></div>
+        <div class="dato"><span>Vehículo</span><strong>@(r.VehiculoID == 0 ? "Sin asignar" : r.VehiculoPlaca)</strong></div>
+    </div>
+

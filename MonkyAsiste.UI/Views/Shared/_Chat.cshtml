@@ -1,0 +1,14 @@
+@* CHAT INTERNO: SE MUESTRA SOLO CON EL SERVICIO Asignada O En curso. MODELO = ReservaID *@
+@model int
+<div class="tarjeta" style="margin-top:16px">
+    <h3 class="subtitulo-form" style="margin-top:0">Chat con @(User.IsInRole("Conductor") ? "el asesor" : "el conductor")</h3>
+    <div id="chat" data-reserva="@Model" data-yo="@User.FindFirst("EmpleadoID")?.Value">
+        <div id="chat-mensajes" class="chat-mensajes"></div>
+        <div class="chat-envio">
+            <input id="chat-texto" type="text" maxlength="300" placeholder="Escriba un mensaje..." autocomplete="off" />
+            <button id="chat-enviar" type="button" class="btn">Enviar</button>
+        </div>
+        <p id="chat-aviso" class="error-campo"></p>
+    </div>
+</div>
+<script src="~/js/chat.js"></script>

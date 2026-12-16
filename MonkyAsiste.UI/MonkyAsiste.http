@@ -1,0 +1,72 @@
+# PRUEBAS DE LA WEB API (extension REST Client de VS Code o archivos .http de Visual Studio 2022)
+# 1) Inicie sesion como asesor en el navegador (http://localhost:5180).
+# 2) En las herramientas del navegador (F12 > Application > Cookies) copie el valor de ".AspNetCore.Cookies".
+# 3) Peguelo en la variable @cookie.
+
+@host = http://localhost:5180
+@cookie = PEGUE_AQUI_EL_VALOR
+
+### LISTAR RESERVAS (200)
+GET {{host}}/monky/api/reservas?estado=Pendiente&pagina=1&tamanoPagina=5
+Cookie: .AspNetCore.Cookies={{cookie}}
+
+### OBTENER UNA RESERVA (200 / 404)
+GET {{host}}/monky/api/reservas/1
+Cookie: .AspNetCore.Cookies={{cookie}}
+
+### CREAR RESERVA (201 / 400)
+POST {{host}}/monky/api/reservas
+Cookie: .AspNetCore.Cookies={{cookie}}
+Content-Type: application/json
+
+{
+  "pasajeroNombre": "Rosa Quispe",
+  "pasajeroTelefono": "987654321",
+  "canalSolicitud": "WhatsApp",
+  "tipoServicio": "Cita médica",
+  "fechaServicio": "2026-12-30",
+  "horaServicio": "09:00",
+  "duracionEstimadaMin": 120,
+  "origen": "Av. Brasil 1200",
+  "destino": "Hospital Rebagliati",
+  "usaSillaRuedas": true,
+  "requiereRampa": true,
+  "cantAcompanantes": 1,
+  "observaciones": "Baja con ayuda"
+}
+
+### ACTUALIZAR RESERVA PENDIENTE (200 / 404 / 409)
+PUT {{host}}/monky/api/reservas/1
+Cookie: .AspNetCore.Cookies={{cookie}}
+Content-Type: application/json
+
+{
+  "pasajeroNombre": "Rosa Quispe Mamani",
+  "pasajeroTelefono": "987654321",
+  "canalSolicitud": "WhatsApp",
+  "tipoServicio": "Cita médica",
+  "fechaServicio": "2026-12-30",
+  "horaServicio": "10:00",
+  "duracionEstimadaMin": 120,
+  "origen": "Av. Brasil 1200",
+  "destino": "Hospital Rebagliati"
+}
+
+### CANCELAR RESERVA (204 / 400 / 404 / 409)
+DELETE {{host}}/monky/api/reservas/1?motivo=El pasajero ya no viaja
+Cookie: .AspNetCore.Cookies={{cookie}}
+
+### CONDUCTORES (200)
+GET {{host}}/monky/api/conductores
+Cookie: .AspNetCore.Cookies={{cookie}}
+
+### VEHICULOS (200)
+GET {{host}}/monky/api/vehiculos?estado=Disponible
+Cookie: .AspNetCore.Cookies={{cookie}}
+
+### DISPONIBILIDAD (200 / 400)
+GET {{host}}/monky/api/disponibilidad?fecha=2026-12-30&hora=09:00&duracionMin=120&silla=true&rampa=true&pasajeros=2
+Cookie: .AspNetCore.Cookies={{cookie}}
+
+### SIN SESION (401): sin cabecera Cookie
+GET {{host}}/monky/api/reservas
