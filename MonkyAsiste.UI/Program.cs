@@ -28,6 +28,16 @@ builder.Services.AddRateLimiter(opts =>
             new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) });
     });
 
+    // LOGIN: MAXIMO 10 INTENTOS CADA 5 MINUTOS POR IP
+    opts.AddPolicy("login", ctx =>
+    {
+        string ip = ctx.Request.Headers["X-Forwarded-For"].ToString().Split(',').Last().Trim();
+        if (System.Net.IPEndPoint.TryParse(ip, out var punto)) ip = punto.Address.ToString();
+        else ip = ctx.Connection.RemoteIpAddress?.ToString() ?? "";
+        return System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter("login-" + ip, _ =>
+            new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(5) });
+    });
+
     // CONSULTA PUBLICA DE RESERVA: MAXIMO 30 CONSULTAS CADA 10 MINUTOS POR IP (EVITA ADIVINAR TELEFONOS)
     opts.AddPolicy("consultaWeb", ctx =>
     {

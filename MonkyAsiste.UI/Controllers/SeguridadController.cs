@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using MonkyAsiste.UI.Models;
 using System.Security.Claims;
 
@@ -25,6 +26,7 @@ namespace MonkyAsiste.UI.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("login")]
         public async Task<IActionResult> IniciarSesion(string correo, string clave)
         {
             if (string.IsNullOrWhiteSpace(correo) || string.IsNullOrWhiteSpace(clave))

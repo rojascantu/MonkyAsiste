@@ -89,6 +89,22 @@
                     <div class="dato"><span>Destino</span><strong>@r.Destino</strong></div>
                 </div>
 
+                @if ((r.Estado == "Confirmada" || r.Estado == "Asignada") && r.FechaServicio.Date + r.HoraServicio > HoraLima.Ahora)
+                {
+                    if (Model.Historial.LastOrDefault()?.Observacion == "Confirmado por el pasajero")
+                    {
+                        <p style="margin-top:16px"><strong>✔ Usted ya confirmó esta reserva.</strong></p>
+                    }
+                    else
+                    {
+                        <form method="post" asp-action="Confirmar" style="display:block; margin-top:16px">
+                            <input type="hidden" name="reserva" value="@r.ReservaID" />
+                            <input type="hidden" name="tel" value="@Model.Telefono" />
+                            <button type="submit" class="btn">Confirmo mi reserva</button>
+                        </form>
+                    }
+                }
+
                 <h2>Conductor y vehículo</h2>
                 @if (r.ConductorID > 0 && r.Estado != "Cancelada")
                 {
@@ -110,7 +126,7 @@
                 <ul class="linea">
                     @foreach (var h in Model.Historial)
                     {
-                        <li><strong>@h.EstadoNuevo</strong><span>@h.FechaCambio.ToString("dd/MM/yyyy HH:mm")</span></li>
+                        <li><strong>@(h.Observacion == "Confirmado por el pasajero" ? h.Observacion : h.EstadoNuevo)</strong><span>@h.FechaCambio.ToString("dd/MM/yyyy HH:mm")</span></li>
                     }
                 </ul>
             </div>

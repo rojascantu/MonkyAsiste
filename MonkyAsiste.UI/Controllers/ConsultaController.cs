@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using MonkyAsiste.Domain.Entities;
+using MonkyAsiste.UI.Hubs;
 using MonkyAsiste.UI.Models;
 
 namespace MonkyAsiste.UI.Controllers
@@ -15,9 +16,12 @@ namespace MonkyAsiste.UI.Controllers
         private readonly ReservaModel reservaModel;
         private readonly VehiculoModel vehiculoModel;
         private readonly HistorialModel historialModel;
+        private readonly NotificadorTiempoReal notificador;
         public ConsultaController(IConfiguration configuration, ReservaModel reservaModel,
-                                  VehiculoModel vehiculoModel, HistorialModel historialModel)
+                                  VehiculoModel vehiculoModel, HistorialModel historialModel,
+                                  NotificadorTiempoReal notificador)
         {
+            this.notificador = notificador;
             this.configuration = configuration;
             this.reservaModel = reservaModel;
             this.vehiculoModel = vehiculoModel;
@@ -56,6 +60,23 @@ namespace MonkyAsiste.UI.Controllers
                 vm.Vehiculo = vehiculoModel.obtenerPorID(r.VehiculoID);
             vm.Historial = historialModel.listarPorReserva(r.ReservaID);
             return View(vm);
+        }
+
+        // POST: /Consulta/Confirmar   (SE VUELVE A VALIDAR EL TELEFONO: NO BASTA CON EL N.º DE RESERVA)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [EnableRateLimiting("consultaWeb")]
+        public IActionResult Confirmar(int reserva, string? tel)
+        {
+            Reserva? r = reservaModel.obtenerPorID(reserva);
+            string tel9 = ultimos9(tel);
+            if (r != null && tel9 != "" && ultimos9(r.PasajeroTelefono) == tel9
+                && historialModel.confirmarPasajero(reserva))
+            {
+                notificador.avisar(reserva, "Pasajero confirmó",
+                    "Reserva N.º " + reserva + " de " + r.PasajeroNombre + ".", MonkyHub.Operadores);
+            }
+            return RedirectToAction("Index", new { reserva, tel });
         }
 
         // SOLO LOS ULTIMOS 9 DIGITOS (ASI "+51 999 999 999" Y "999-999-999" SON IGUALES). "" SI NO HAY 9

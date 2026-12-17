@@ -15,5 +15,10 @@ namespace MonkyAsiste.Application.Services
         {
             return historialRepo.listarPorReserva(reservaID);
         }
+
+        public bool confirmarPasajero(int reservaID)
+        {
+            return historialRepo.confirmarPasajero(reservaID);
+        }
     }
 }

@@ -41,5 +41,16 @@ namespace MonkyAsiste.Infrastructure.Repositories
             }
             return lista;
         }
+
+        public bool confirmarPasajero(int reservaID)
+        {
+            using (SqlConnection con = context.getConexion())
+            using (SqlCommand command = new SqlCommand("SP_Reserva_ConfirmarPasajero", con))
+            {
+                command.CommandType = CommandType.StoredProcedure;
+                command.Parameters.AddWithValue("@ReservaID", reservaID);
+                return Convert.ToInt32(command.ExecuteScalar()) == 1;
+            }
+        }
     }
 }
