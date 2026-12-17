@@ -35,7 +35,7 @@
             <span id="indicador-vivo" class="vivo vivo-no" title="Conectando...">&#9679;</span>
             <span class="nombre-usuario">@User.Identity?.Name</span>
             <span class="rol">@rol</span>
-            <form asp-controller="Seguridad" asp-action="CerrarSesion" method="post">
+            <form asp-controller="Seguridad" asp-action="CerrarSesion" method="post" id="form-salir">
                 <button type="submit" class="btn-salir">Cerrar sesión</button>
             </form>
         </div>
@@ -83,5 +83,6 @@
     <div id="toast-caja" class="toast-caja"></div>
     <script src="~/lib/signalr/signalr.min.js"></script>
     <script src="~/js/tiempo-real.js"></script>
+    <script src="~/js/inactividad.js" asp-append-version="true"></script>
 </body>
 </html>

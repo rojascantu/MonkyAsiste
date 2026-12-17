@@ -1,9 +1,9 @@
 MonkyAsiste - Paso 13 (Azure)
 
-1) Base de datos: Database/MonkyAsiste_BD.sql (ya ejecutada en el Paso 1).
+1) Base de datos: Database/MonkyAsiste.sql (ejecutar una vez).
 2) Abre MonkyAsiste.sln, revisa "MiConexion" en MonkyAsiste.UI/appsettings.json y ejecuta (F5).
 3) Cuentas de prueba (clave de todas: Monky2026*):
-   admin@monkyasiste.pe | asesor@monkyasiste.pe | conductor1@monkyasiste.pe | conductor2@monkyasiste.pe
+   admin@monkyasiste.pe | asesor@monkyasiste.pe | bohorquez@monkyasiste.pe | rojas@monkyasiste.pe
 
 Paso 3: no hay cambios en la BD. Entra como admin y abre "Personal" en el menu lateral.
 
@@ -25,4 +25,4 @@ Paso 11: no hay cambios en la BD. Servicio gRPC de disponibilidad (Protos/dispon
 
 Paso 12: no hay cambios en la BD. SignalR: Hubs/MonkyHub.cs (/monkyHub), notificaciones en tiempo real (toast + refresco de paneles) y chat interno asesor-conductor en el Detalle (reserva Asignada o En curso). El historial del chat esta en memoria. Cliente JS: wwwroot/lib/signalr, wwwroot/js/tiempo-real.js y chat.js.
 
-Paso 13: Azure. Guia: Docs/GUIA_AZURE.md. Script para Azure SQL: Database/MonkyAsiste_Azure.sql (sin CREATE DATABASE/USE). Nuevo ajuste Grpc:Modo ("Red" = gRPC real, "Directo" = respaldo sin gRPC para hospedajes sin HTTP/2). En local deje "Red".
+Paso 13: Azure. Guia: Docs/GUIA_AZURE.md. Script para Azure SQL: Database/MonkyAsiste.sql (sin las lineas CREATE DATABASE/USE). Nuevo ajuste Grpc:Modo ("Red" = gRPC real, "Directo" = respaldo sin gRPC para hospedajes sin HTTP/2). En local deje "Red".

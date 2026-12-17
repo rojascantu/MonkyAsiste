@@ -25,7 +25,7 @@ namespace MonkyAsiste.UI.Controllers
                     vm.Mensajes = archivo.mensajes(id);
                 }
             }
-            catch { TempData["Error"] = "No se pudo leer el historial. Verifique que se ejecutó Fase8_ChatWeb.sql."; }
+            catch { TempData["Error"] = "No se pudo leer el historial. Intente nuevamente en unos momentos."; }
             return View(vm);
         }
 

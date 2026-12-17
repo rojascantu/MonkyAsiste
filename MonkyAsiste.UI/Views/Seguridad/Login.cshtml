@@ -35,5 +35,9 @@
             <button type="submit" class="btn-principal">Ingresar</button>
         </form>
     </div>
+    <script>
+        // Al llegar al login se reinicia el contador de inactividad
+        try { localStorage.removeItem("monky-actividad"); } catch (e) { }
+    </script>
 </body>
 </html>

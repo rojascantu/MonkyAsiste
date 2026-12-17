@@ -1,16 +1,37 @@
-/* =====================================================================
-   MonkyAsiste - Script de base de datos (SQL Server)
-   Curso: Desarrollo de Servicios Web I - Cibertec
-   Orden: 1) Base de datos  2) Tablas  3) Indices  4) Procedimientos
-          5) Datos iniciales
-   Nota: la cadena de conexion "MiConexion" debe apuntar a MonkyAsisteBD.
-   Cuentas de prueba (clave de todas): Monky2026*
+﻿/* =====================================================================
+   MonkyAsiste - Base de datos completa (SQL Server)
+   Como usarlo: abrir en SQL Server Management Studio y presionar F5 UNA vez.
+   En Azure SQL: crear la base desde el portal y ejecutar desde "Hora de Peru".
+
+   Cuentas (clave: Monky2026*)
+     admin@monkyasiste.pe       Administrador
+     asesor@monkyasiste.pe      Asesor
+     bohorquez@monkyasiste.pe   Conductor (Andy Bohorquez)
+     rojas@monkyasiste.pe       Conductor (Diego Rojas)
    ===================================================================== */
 
-IF DB_ID('MonkyAsisteBD') IS NULL
-    CREATE DATABASE MonkyAsisteBD;
+-- ATENCION: si la base ya existe, se borra (con sus datos) y se crea de nuevo
+USE master;
+GO
+IF DB_ID('MonkyAsisteBD') IS NOT NULL
+BEGIN
+    ALTER DATABASE MonkyAsisteBD SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE MonkyAsisteBD;
+END
+GO
+CREATE DATABASE MonkyAsisteBD;
 GO
 USE MonkyAsisteBD;
+GO
+
+/* Hora de Peru (Azure trabaja con otra zona horaria) */
+-- 1) FUNCION: HORA ACTUAL DE LIMA
+CREATE OR ALTER FUNCTION dbo.FN_HoraLima()
+RETURNS DATETIME2(0)
+AS
+BEGIN
+    RETURN CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME2(0));
+END;
 GO
 
 /* ============================ 1. TABLAS ============================ */
@@ -35,7 +56,7 @@ CREATE TABLE Empleado (
     Licencia      VARCHAR(20)   NULL,          -- solo conductores
     Estado        VARCHAR(10)   NOT NULL CONSTRAINT DF_Empleado_Estado DEFAULT 'Activo'
                   CONSTRAINT CK_Empleado_Estado CHECK (Estado IN ('Activo','Inactivo')),
-    FechaRegistro DATETIME2(0)  NOT NULL CONSTRAINT DF_Empleado_Fecha DEFAULT SYSDATETIME()
+    FechaRegistro DATETIME2(0)  NOT NULL CONSTRAINT DF_Empleado_Fecha DEFAULT dbo.FN_HoraLima()
 );
 GO
 
@@ -72,7 +93,7 @@ CREATE TABLE Reserva (
     PasajeroTelefono      VARCHAR(15)   NOT NULL,
     -- Solicitud
     CanalSolicitud        VARCHAR(20)   NOT NULL
-                          CONSTRAINT CK_Reserva_Canal CHECK (CanalSolicitud IN ('WhatsApp','Chat con asesor')),
+                          CONSTRAINT CK_Reserva_Canal CHECK (CanalSolicitud IN ('WhatsApp','Chat con asesor','Web')),
     TipoServicio          NVARCHAR(40)  NOT NULL,
     FechaServicio         DATE          NOT NULL,
     HoraServicio          TIME(0)       NOT NULL,
@@ -95,7 +116,7 @@ CREATE TABLE Reserva (
     VehiculoID            INT NULL     CONSTRAINT FK_Reserva_Vehiculo  REFERENCES Vehiculo(VehiculoID),
     Estado                VARCHAR(20)  NOT NULL CONSTRAINT DF_Reserva_Estado DEFAULT 'Pendiente'
                           CONSTRAINT CK_Reserva_Estado CHECK (Estado IN ('Pendiente','Confirmada','Asignada','En curso','Finalizada','Cancelada')),
-    FechaRegistro         DATETIME2(0) NOT NULL CONSTRAINT DF_Reserva_FechaReg DEFAULT SYSDATETIME(),
+    FechaRegistro         DATETIME2(0) NOT NULL CONSTRAINT DF_Reserva_FechaReg DEFAULT dbo.FN_HoraLima(),
     -- Columnas calculadas para validar choques de horario
     FechaHoraInicio AS (CAST(FechaServicio AS DATETIME) + CAST(HoraServicio AS DATETIME)),
     FechaHoraFin    AS (DATEADD(MINUTE, DuracionEstimadaMin, CAST(FechaServicio AS DATETIME) + CAST(HoraServicio AS DATETIME))),
@@ -112,7 +133,7 @@ CREATE TABLE HistorialReserva (
     EstadoAnterior VARCHAR(20)  NULL,
     EstadoNuevo    VARCHAR(20)  NOT NULL,
     UsuarioID      INT          NOT NULL CONSTRAINT FK_Historial_Usuario REFERENCES Usuario(UsuarioID),
-    FechaCambio    DATETIME2(0) NOT NULL CONSTRAINT DF_Historial_Fecha DEFAULT SYSDATETIME(),
+    FechaCambio    DATETIME2(0) NOT NULL CONSTRAINT DF_Historial_Fecha DEFAULT dbo.FN_HoraLima(),
     Observacion    NVARCHAR(250) NULL
 );
 GO
@@ -124,7 +145,54 @@ CREATE INDEX IX_Reserva_Vehiculo     ON Reserva (VehiculoID, FechaServicio);
 CREATE INDEX IX_Historial_Reserva    ON HistorialReserva (ReservaID);
 GO
 
-/* ===================== 3. PROCEDIMIENTOS: ROL ===================== */
+-- Chat de la web y perfil del conductor
+CREATE TABLE ChatWeb (
+    ChatID      CHAR(32)     NOT NULL CONSTRAINT PK_ChatWeb PRIMARY KEY,
+    Nombre      NVARCHAR(60) NOT NULL,
+    FechaInicio DATETIME2(0) NOT NULL CONSTRAINT DF_ChatWeb_Inicio DEFAULT dbo.FN_HoraLima(),
+    FechaCierre DATETIME2(0) NULL,
+    Cerrado     BIT          NOT NULL CONSTRAINT DF_ChatWeb_Cerrado DEFAULT 0
+);
+GO
+
+CREATE TABLE ChatWebMensaje (
+    MensajeID INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ChatWebMensaje PRIMARY KEY,
+    ChatID    CHAR(32)      NOT NULL,
+    Autor     NVARCHAR(100) NOT NULL,
+    EsAsesor  BIT           NOT NULL,
+    Texto     NVARCHAR(300) NOT NULL,
+    Fecha     DATETIME2(0)  NOT NULL CONSTRAINT DF_ChatWebMensaje_Fecha DEFAULT dbo.FN_HoraLima()
+);
+GO
+
+CREATE INDEX IX_ChatWebMensaje_Chat ON ChatWebMensaje (ChatID, MensajeID);
+GO
+
+CREATE TABLE PerfilConductor (
+    EmpleadoID         INT           NOT NULL CONSTRAINT PK_PerfilConductor PRIMARY KEY
+                                     CONSTRAINT FK_Perfil_Empleado REFERENCES Empleado(EmpleadoID),
+    Idiomas            NVARCHAR(200) NOT NULL CONSTRAINT DF_Perfil_Idiomas DEFAULT N'',
+    Preferencias       NVARCHAR(300) NOT NULL CONSTRAINT DF_Perfil_Preferencias DEFAULT N'',
+    EmergenciaNombre   NVARCHAR(100) NOT NULL CONSTRAINT DF_Perfil_EmNombre DEFAULT N'',
+    EmergenciaTelefono VARCHAR(15)   NOT NULL CONSTRAINT DF_Perfil_EmTelefono DEFAULT '',
+    LicenciaVence      DATE          NULL,
+    Foto               VARBINARY(MAX) NULL,
+    FotoTipo           VARCHAR(30)   NULL,
+    Actualizado        DATETIME2(0)  NOT NULL CONSTRAINT DF_Perfil_Actualizado DEFAULT dbo.FN_HoraLima(),
+    Completo AS (CASE WHEN FotoTipo IS NOT NULL AND LEN(Idiomas) > 0 AND LEN(Preferencias) > 0
+                       AND LEN(EmergenciaNombre) > 0 AND LEN(EmergenciaTelefono) > 0 AND LicenciaVence IS NOT NULL
+                      THEN CONVERT(BIT, 1) ELSE CONVERT(BIT, 0) END)
+);
+GO
+
+/* ============================ 3. VISTAS Y PROCEDIMIENTOS ============================ */
+-- CONDUCTORES HABILITADOS: PERFIL COMPLETO Y LICENCIA VIGENTE (HORA DE LIMA)
+CREATE OR ALTER VIEW V_ConductorHabilitado
+AS
+    SELECT EmpleadoID FROM PerfilConductor
+    WHERE Completo = 1 AND LicenciaVence >= CAST(dbo.FN_HoraLima() AS DATE);
+GO
+
 CREATE OR ALTER PROCEDURE SP_Rol_Listar
 AS
 BEGIN
@@ -133,7 +201,6 @@ BEGIN
 END
 GO
 
-/* ================== 4. PROCEDIMIENTOS: EMPLEADO ================== */
 -- Orden de columnas (para el repositorio):
 -- 0 EmpleadoID, 1 Nombres, 2 Apellidos, 3 DNI, 4 Correo, 5 Telefono, 6 Foto,
 -- 7 RolID, 8 RolNombre, 9 Licencia, 10 Estado
@@ -287,7 +354,6 @@ BEGIN
 END
 GO
 
-/* ================== 5. PROCEDIMIENTOS: USUARIO ================== */
 -- @UsuarioID = 0 indica que el correo o el empleado ya tienen cuenta
 CREATE OR ALTER PROCEDURE SP_Usuario_Insertar
     @EmpleadoID INT,
@@ -334,7 +400,6 @@ BEGIN
 END
 GO
 
-/* ================== 6. PROCEDIMIENTOS: VEHICULO ================== */
 -- 0 VehiculoID, 1 Placa, 2 Marca, 3 Modelo, 4 Anio, 5 Capacidad,
 -- 6 AdaptadoSillaRuedas, 7 TieneRampa, 8 TieneAnclajes, 9 Estado
 CREATE OR ALTER PROCEDURE SP_Vehiculo_Listar
@@ -423,9 +488,7 @@ BEGIN
 END
 GO
 
-/* ================== 7. DISPONIBILIDAD ================== */
--- Regla: un recurso esta libre si no tiene otra reserva Asignada o En curso
--- cuyo horario se cruce con [@Fecha + @Hora, + @DuracionMin).
+-- BLOQUEO DE ASIGNACIONES: SOLO CONDUCTORES HABILITADOS
 CREATE OR ALTER PROCEDURE SP_Conductor_Disponibles
     @Fecha       DATE,
     @Hora        TIME(0),
@@ -443,6 +506,7 @@ BEGIN
     FROM Empleado e
     INNER JOIN Rol r ON r.RolID = e.RolID
     WHERE r.Nombre = N'Conductor' AND e.Estado = 'Activo'
+      AND EXISTS (SELECT 1 FROM V_ConductorHabilitado h WHERE h.EmpleadoID = e.EmpleadoID)   -- PERFIL COMPLETO Y LICENCIA VIGENTE
       AND NOT EXISTS (
           SELECT 1 FROM Reserva x
           WHERE x.ConductorID = e.EmpleadoID
@@ -484,10 +548,13 @@ BEGIN
 END
 GO
 
-/* ================== 8. PROCEDIMIENTOS: RESERVA ================== */
--- Registra la reserva (Pendiente) y su primer historial en una transaccion.
--- El asesor responsable se obtiene del usuario que registra.
-CREATE OR ALTER PROCEDURE SP_Reserva_Insertar
+-- Se crea primero vacio y luego se completa
+IF OBJECT_ID('dbo.SP_Reserva_Insertar','P') IS NULL
+    EXEC('CREATE PROCEDURE dbo.SP_Reserva_Insertar AS RETURN');
+GO
+
+-- 3) PROCEDIMIENTOS: "FECHA NO ANTERIOR A HOY" SEGUN LIMA (antes usaban GETDATE() = UTC)
+ALTER PROCEDURE dbo.SP_Reserva_Insertar
     @PasajeroNombre        NVARCHAR(120),
     @PasajeroTelefono      VARCHAR(15),
     @CanalSolicitud        VARCHAR(20),
@@ -515,7 +582,7 @@ BEGIN
 
     DECLARE @AsesorID INT = (SELECT EmpleadoID FROM Usuario WHERE UsuarioID = @UsuarioID AND Estado = 'Activo');
     IF @AsesorID IS NULL THROW 50030, 'El usuario que registra la reserva no existe o esta inactivo.', 1;
-    IF @FechaServicio < CAST(GETDATE() AS DATE)
+    IF @FechaServicio < CAST(CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME2(0)) AS DATE)
         THROW 50031, 'La fecha del servicio no puede ser anterior a hoy.', 1;
 
     BEGIN TRANSACTION;
@@ -597,8 +664,13 @@ BEGIN
 END
 GO
 
+-- Se crea primero vacio y luego se completa
+IF OBJECT_ID('dbo.SP_Reserva_Actualizar','P') IS NULL
+    EXEC('CREATE PROCEDURE dbo.SP_Reserva_Actualizar AS RETURN');
+GO
+
 -- Solo se pueden modificar reservas Pendientes
-CREATE OR ALTER PROCEDURE SP_Reserva_Actualizar
+ALTER PROCEDURE dbo.SP_Reserva_Actualizar
     @ReservaID             INT,
     @PasajeroNombre        NVARCHAR(120),
     @PasajeroTelefono      VARCHAR(15),
@@ -626,7 +698,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM Reserva WHERE ReservaID = @ReservaID) RETURN;
     IF NOT EXISTS (SELECT 1 FROM Reserva WHERE ReservaID = @ReservaID AND Estado = 'Pendiente')
         THROW 50032, 'Solo se pueden modificar reservas en estado Pendiente.', 1;
-    IF @FechaServicio < CAST(GETDATE() AS DATE)
+    IF @FechaServicio < CAST(CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME2(0)) AS DATE)
         THROW 50031, 'La fecha del servicio no puede ser anterior a hoy.', 1;
 
     UPDATE Reserva
@@ -673,6 +745,9 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM Empleado e INNER JOIN Rol r ON r.RolID = e.RolID
                    WHERE e.EmpleadoID = @ConductorID AND e.Estado = 'Activo' AND r.Nombre = N'Conductor')
         THROW 50042, 'El conductor no existe, esta inactivo o no tiene rol Conductor.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM V_ConductorHabilitado WHERE EmpleadoID = @ConductorID)
+        THROW 50049, 'El conductor debe completar su perfil (foto, idiomas, preferencias, contacto de emergencia) y tener la licencia vigente antes de recibir servicios.', 1;
 
     IF NOT EXISTS (SELECT 1 FROM Vehiculo WHERE VehiculoID = @VehiculoID AND Estado IN ('Disponible','En servicio'))
         THROW 50043, 'El vehiculo no existe o esta en mantenimiento/inactivo.', 1;
@@ -788,26 +863,165 @@ BEGIN
 END
 GO
 
-/* ================== 9. DATOS INICIALES ================== */
+CREATE OR ALTER PROCEDURE SP_ChatWeb_Crear @ChatID CHAR(32), @Nombre NVARCHAR(60)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT EXISTS (SELECT 1 FROM ChatWeb WHERE ChatID = @ChatID)
+        INSERT INTO ChatWeb (ChatID, Nombre) VALUES (@ChatID, @Nombre);
+END;
+GO
+
+CREATE OR ALTER PROCEDURE SP_ChatWeb_Mensaje @ChatID CHAR(32), @Autor NVARCHAR(100), @EsAsesor BIT, @Texto NVARCHAR(300)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO ChatWebMensaje (ChatID, Autor, EsAsesor, Texto) VALUES (@ChatID, @Autor, @EsAsesor, @Texto);
+END;
+GO
+
+CREATE OR ALTER PROCEDURE SP_ChatWeb_Cerrar @ChatID CHAR(32)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    UPDATE ChatWeb SET Cerrado = 1, FechaCierre = dbo.FN_HoraLima() WHERE ChatID = @ChatID AND Cerrado = 0;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE SP_ChatWeb_Listar
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT TOP 200 c.ChatID, c.Nombre, c.FechaInicio, c.FechaCierre, c.Cerrado,
+           (SELECT COUNT(*) FROM ChatWebMensaje m WHERE m.ChatID = c.ChatID) AS Mensajes
+    FROM ChatWeb c
+    ORDER BY c.FechaInicio DESC;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE SP_ChatWeb_Mensajes @ChatID CHAR(32)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT Autor, EsAsesor, Texto, Fecha FROM ChatWebMensaje WHERE ChatID = @ChatID ORDER BY MensajeID;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE SP_Perfil_Obtener @EmpleadoID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT p.EmpleadoID, p.Idiomas, p.Preferencias, p.EmergenciaNombre, p.EmergenciaTelefono, p.LicenciaVence,
+           CAST(CASE WHEN p.FotoTipo IS NULL THEN 0 ELSE 1 END AS BIT) AS TieneFoto,
+           p.Completo,
+           CAST(CASE WHEN EXISTS (SELECT 1 FROM V_ConductorHabilitado h WHERE h.EmpleadoID = p.EmpleadoID) THEN 1 ELSE 0 END AS BIT) AS Habilitado
+    FROM PerfilConductor p
+    WHERE p.EmpleadoID = @EmpleadoID;
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_Perfil_Guardar
+    @EmpleadoID INT, @Idiomas NVARCHAR(200), @Preferencias NVARCHAR(300),
+    @EmergenciaNombre NVARCHAR(100), @EmergenciaTelefono VARCHAR(15), @LicenciaVence DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM PerfilConductor WHERE EmpleadoID = @EmpleadoID)
+        UPDATE PerfilConductor
+        SET Idiomas = @Idiomas, Preferencias = @Preferencias, EmergenciaNombre = @EmergenciaNombre,
+            EmergenciaTelefono = @EmergenciaTelefono, LicenciaVence = @LicenciaVence, Actualizado = dbo.FN_HoraLima()
+        WHERE EmpleadoID = @EmpleadoID;
+    ELSE
+        INSERT INTO PerfilConductor (EmpleadoID, Idiomas, Preferencias, EmergenciaNombre, EmergenciaTelefono, LicenciaVence)
+        VALUES (@EmpleadoID, @Idiomas, @Preferencias, @EmergenciaNombre, @EmergenciaTelefono, @LicenciaVence);
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_Perfil_GuardarFoto @EmpleadoID INT, @Foto VARBINARY(MAX), @FotoTipo VARCHAR(30)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM PerfilConductor WHERE EmpleadoID = @EmpleadoID)
+        UPDATE PerfilConductor SET Foto = @Foto, FotoTipo = @FotoTipo, Actualizado = dbo.FN_HoraLima() WHERE EmpleadoID = @EmpleadoID;
+    ELSE
+        INSERT INTO PerfilConductor (EmpleadoID, Foto, FotoTipo) VALUES (@EmpleadoID, @Foto, @FotoTipo);
+END
+GO
+
+CREATE OR ALTER PROCEDURE SP_Perfil_Foto @EmpleadoID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT Foto, FotoTipo FROM PerfilConductor WHERE EmpleadoID = @EmpleadoID AND Foto IS NOT NULL;
+END
+GO
+
+-- Se crea primero vacio y luego se completa
+IF OBJECT_ID('dbo.SP_Reserva_ConfirmarPasajero','P') IS NULL
+    EXEC('CREATE PROCEDURE dbo.SP_Reserva_ConfirmarPasajero AS RETURN');
+GO
+
+-- Requiere Fase2_ReservaWeb.sql y Fase7_HoraLima.sql
+ALTER PROCEDURE dbo.SP_Reserva_ConfirmarPasajero
+    @ReservaID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    DECLARE @Nota NVARCHAR(250) = N'Confirmado por el pasajero';
+    DECLARE @Estado VARCHAR(20), @Inicio DATETIME2(0), @Filas INT = 0;
+    DECLARE @UsuarioID INT = (SELECT UsuarioID FROM Usuario WHERE Correo = N'web@monkyasiste.pe');
+
+    BEGIN TRANSACTION;
+    SELECT @Estado = Estado, @Inicio = FechaHoraInicio
+    FROM Reserva WITH (UPDLOCK, HOLDLOCK) WHERE ReservaID = @ReservaID;
+
+    -- SOLO UNA VEZ POR CADA CAMBIO: SI SE REASIGNA DESPUES, PUEDE VOLVER A CONFIRMAR
+    IF @Estado IN ('Confirmada','Asignada') AND @Inicio > CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME2(0)) AND @UsuarioID IS NOT NULL
+       AND ISNULL((SELECT TOP 1 Observacion FROM HistorialReserva
+                   WHERE ReservaID = @ReservaID ORDER BY HistorialID DESC), N'') <> @Nota
+    BEGIN
+        INSERT INTO HistorialReserva (ReservaID, EstadoAnterior, EstadoNuevo, UsuarioID, Observacion)
+        VALUES (@ReservaID, @Estado, @Estado, @UsuarioID, @Nota);
+        SET @Filas = 1;
+    END
+    COMMIT TRANSACTION;
+    SELECT @Filas;
+END
+GO
+
+/* ======================= 4. DATOS INICIALES ======================= */
 INSERT INTO Rol (Nombre, Descripcion) VALUES
- (N'Administrador', N'Administra usuarios, personal, vehiculos y consulta toda la operacion'),
- (N'Asesor',        N'Registra y gestiona reservas, asigna conductores y vehiculos'),
- (N'Conductor',     N'Ejecuta los servicios que tiene asignados');
+ (N'Administrador', N'Administra el personal y los vehiculos, y revisa toda la operacion'),
+ (N'Asesor',        N'Registra las reservas y asigna conductor y vehiculo'),
+ (N'Conductor',     N'Realiza los servicios que le asignan');
 GO
 
+-- Personal (datos inventados). Licencia del conductor = Q + su DNI
 INSERT INTO Empleado (Nombres, Apellidos, DNI, Correo, Telefono, RolID, Licencia) VALUES
- (N'Carla',  N'Administradora Prueba', '70000001', N'admin@monkyasiste.pe',     '999000001', 1, NULL),
- (N'Luis',   N'Asesor Prueba',         '70000002', N'asesor@monkyasiste.pe',    '999000002', 2, NULL),
- (N'Pedro',  N'Conductor Uno',         '70000003', N'conductor1@monkyasiste.pe','999000003', 3, 'Q12345678'),
- (N'Marta',  N'Conductora Dos',        '70000004', N'conductor2@monkyasiste.pe','999000004', 3, 'Q87654321');
+ (N'Carla', N'Mendoza Torres', '45871236', N'admin@monkyasiste.pe',     '987214536', 1, NULL),
+ (N'Luis',  N'Paredes Salas',  '43298715', N'asesor@monkyasiste.pe',    '956381742', 2, NULL),
+ (N'Andy',  N'Bohorquez',      '72615384', N'bohorquez@monkyasiste.pe', '964527183', 3, 'Q72615384'),
+ (N'Diego', N'Rojas',          '74830291', N'rojas@monkyasiste.pe',     '991835264', 3, 'Q74830291'),
+ -- Cuenta interna del sistema: figura como asesor de las reservas hechas desde la web
+ (N'Reserva', N'Web',          '00000000', N'web@monkyasiste.pe',       '900000000', 2, NULL);
 GO
 
--- Clave de todas las cuentas de prueba: Monky2026*  (hash BCrypt)
-INSERT INTO Usuario (EmpleadoID, Correo, Clave) VALUES
- (1, N'admin@monkyasiste.pe',      '$2b$11$xdECwRK5UMoVxE6mpyiCM.RybXAE1o0oQl.2vWzLVsPXwhH4Tploe'),
- (2, N'asesor@monkyasiste.pe',     '$2b$11$xdECwRK5UMoVxE6mpyiCM.RybXAE1o0oQl.2vWzLVsPXwhH4Tploe'),
- (3, N'conductor1@monkyasiste.pe', '$2b$11$xdECwRK5UMoVxE6mpyiCM.RybXAE1o0oQl.2vWzLVsPXwhH4Tploe'),
- (4, N'conductor2@monkyasiste.pe', '$2b$11$xdECwRK5UMoVxE6mpyiCM.RybXAE1o0oQl.2vWzLVsPXwhH4Tploe');
+-- Clave de las cuentas del personal: Monky2026*  (se guarda encriptada con BCrypt)
+INSERT INTO Usuario (EmpleadoID, Correo, Clave)
+SELECT EmpleadoID, Correo,
+       CASE WHEN Correo = N'web@monkyasiste.pe'
+            THEN '$2a$11$l0TjWFhwuCdF3Pw7dFpJ2ebMJdMBUjg.9NFmBAuW5xPhLKRcHnCyi'
+            ELSE '$2b$11$xdECwRK5UMoVxE6mpyiCM.RybXAE1o0oQl.2vWzLVsPXwhH4Tploe' END
+FROM Empleado ORDER BY EmpleadoID;
+GO
+
+-- Perfil de los conductores (con una foto generica que cada uno puede cambiar)
+INSERT INTO PerfilConductor (EmpleadoID, Idiomas, Preferencias, EmergenciaNombre, EmergenciaTelefono, LicenciaVence, Foto, FotoTipo)
+SELECT EmpleadoID, N'Español', N'Traslados con silla de ruedas', N'Familiar de contacto', '987654321',
+       DATEADD(YEAR, 3, CAST(dbo.FN_HoraLima() AS DATE)),
+       0x89504E470D0A1A0A0000000D49484452000000400000004008000000008F022E020000008B4944415478DAEDD5490E80300C4351DFFF785CE8B34242944A495D4441C9DE6FD1C1D1668E0A28E01B000EC0316300E7190020242898EF0A8AE67B82C2F98EF0100061E1AF00C4853AC4759FB2FF1BFD3EF01BC9EF44BF9527EC85DA8DE6359A2FF1E5BD008956552A7F2328976F0525F38D301D80A4A074FE224C06202DCC05202FAC05C08050C00AC00EA42C01D3FA980CA50000000049454E44AE426082, 'image/png'
+FROM Empleado WHERE RolID = 3;
 GO
 
 INSERT INTO Vehiculo (Placa, Marca, Modelo, Anio, Capacidad, AdaptadoSillaRuedas, TieneRampa, TieneAnclajes, Estado) VALUES
@@ -817,13 +1031,5 @@ INSERT INTO Vehiculo (Placa, Marca, Modelo, Anio, Capacidad, AdaptadoSillaRuedas
  ('JKL-012', N'Toyota',  N'Hiace Taller', 2019, 8, 1, 1, 1, 'En mantenimiento');
 GO
 
-/* ================== 10. PRUEBA RAPIDA (opcional) ==================
-DECLARE @id INT;
-EXEC SP_Reserva_Insertar N'Rosa Quispe','987654321','WhatsApp',N'Cita medica',
-     DATEADD(DAY,1,CAST(GETDATE() AS DATE)),'09:00',120,N'Av. Brasil 1200',N'Hospital Rebagliati',
-     N'Silla de ruedas',1,0,0,1,1,1,N'Baja con ayuda',2,@id OUTPUT;
-EXEC SP_Reserva_CambiarEstado @id,'Confirmada',2,N'Confirmada con la familia';
-EXEC SP_Vehiculo_Disponibles DATEADD(DAY,1,CAST(GETDATE() AS DATE)),'09:00',120,1,1,2;
-EXEC SP_Reserva_Asignar @id,3,1,2;
-EXEC SP_Historial_ListarPorReserva @id;
-================================================================== */
+PRINT 'Listo';
+GO

@@ -19,6 +19,10 @@ namespace MonkyAsiste.UI.Controllers
             this.perfilModel = perfilModel;
         }
 
+        // La página llama aquí mientras la persona usa la app, para que su sesión siga activa
+        [HttpGet]
+        public IActionResult Activo() => NoContent();
+
         [HttpGet]
         public IActionResult Resumen()
         {

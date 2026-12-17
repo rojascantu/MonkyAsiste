@@ -61,8 +61,10 @@ namespace MonkyAsiste.UI.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CerrarSesion()
+        public async Task<IActionResult> CerrarSesion(string? motivo)
         {
+            if (motivo == "inactividad")
+                TempData["Error"] = "Su sesión se cerró por inactividad. Ingrese nuevamente.";
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return RedirectToAction("Login");
         }

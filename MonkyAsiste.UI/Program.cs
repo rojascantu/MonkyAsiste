@@ -55,8 +55,16 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         opts.LoginPath = "/Seguridad/Login";                 // si no ha iniciado sesion
         opts.AccessDeniedPath = "/Seguridad/AccesoDenegado"; // si su rol no tiene permiso
-        opts.ExpireTimeSpan = TimeSpan.FromHours(8);         // duracion de la sesion
+        opts.ExpireTimeSpan = TimeSpan.FromMinutes(20);      // la sesion vence si no se usa la app
         opts.SlidingExpiration = true;                       // se renueva mientras use el sistema
+
+        // La consulta automatica de notificaciones no cuenta como uso (si no, la sesion nunca venceria)
+        opts.Events.OnCheckSlidingExpiration = ctx =>
+        {
+            if (ctx.Request.Path.StartsWithSegments("/Notificaciones/Resumen"))
+                ctx.ShouldRenew = false;
+            return Task.CompletedTask;
+        };
 
         // EN LA API NO SE REDIRIGE A LA PAGINA DE LOGIN: SE RESPONDE 401 (sin sesion) O 403 (sin permiso)
         opts.Events.OnRedirectToLogin = ctx =>

@@ -17,10 +17,8 @@ Portal > Grupos de recursos > Crear > nombre `rg-monkyasiste`.
 ## 3. Cargar la base
 1. Abre Azure Data Studio o SSMS y conecta: servidor `monkyasiste-sql-diego.database.windows.net`,
    SQL Login, usuario/clave del paso 2, **Base de datos: MonkyAsisteBD**.
-2. Abre `Database/MonkyAsiste_Azure.sql` (NO el MonkyAsiste_BD.sql) y ejecutalo completo.
-3. Comprueba: `SELECT COUNT(*) FROM Usuario;` debe dar 4.
-4. Ejecuta, en este orden, los scripts de las fases nuevas (cada uno se puede repetir sin problema):
-   `Database/Fase2_ReservaWeb.sql`, `Database/Fase7_HoraLima.sql`, `Database/Fase8_ChatWeb.sql` y `Database/Fase9_PerfilConductor.sql`.
+2. Abre `Database/MonkyAsiste.sql`, selecciona desde "Hora de Peru" hasta el final (Azure no permite CREATE DATABASE ni USE) y ejecutalo.
+3. Comprueba: `SELECT COUNT(*) FROM Usuario;` debe dar 5.
 
 ## 4. App Service
 1. Crear recurso > Aplicacion web.
