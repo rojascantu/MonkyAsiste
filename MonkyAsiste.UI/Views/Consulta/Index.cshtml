@@ -1,0 +1,122 @@
+@model ConsultaViewModel
+@{
+    Layout = null;
+    string wa = ViewBag.WhatsApp;
+    string enlace = "https://wa.me/" + wa + "?text=" + Uri.EscapeDataString("Hola MonkyAsiste, deseo consultar sobre mi reserva.");
+    var r = Model.Encontrada;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Consultar mi reserva | MonkyAsiste</title>
+    <style>
+        :root { --marino: #0B2D6B; --azul: #1E66F5; --claro: #E6F0FF; --ambar: #F4B400; --gris: #F4F6FA; --texto: #2D3748; }
+        * { box-sizing: border-box; margin: 0; }
+        body { font: 18px/1.6 Nunito, system-ui, sans-serif; color: var(--texto); background: var(--gris); }
+        .caja { max-width: 760px; margin: auto; padding: 0 20px; }
+        header { background: #fff; border-bottom: 4px solid var(--ambar); }
+        header .caja { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; max-width: 1100px; padding-top: 10px; padding-bottom: 10px; }
+        header img { display: block; height: 56px; }
+        header a.volver { color: var(--marino); font-weight: 700; text-decoration: none; }
+        h1, h2 { color: var(--marino); line-height: 1.2; }
+        h1 { font-size: 1.9rem; margin: 30px 0 6px; }
+        h2 { font-size: 1.25rem; margin: 22px 0 8px; }
+        .tarjeta { background: #fff; border-radius: 16px; padding: 24px; margin: 18px 0; }
+        form { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: end; }
+        label { display: grid; gap: 4px; font-size: .95rem; font-weight: 700; }
+        input { font: inherit; padding: 10px; border: 1px solid #9aa4b2; border-radius: 8px; width: 100%; }
+        :focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
+        .btn { display: inline-block; border: 0; border-radius: 30px; padding: 12px 24px; background: var(--azul); color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+        .btn:hover { background: var(--marino); }
+        .error { background: #fdecea; color: #b3261e; border-radius: 10px; padding: 12px 16px; margin-top: 14px; font-weight: 700; }
+        .datos { display: grid; gap: 10px 20px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+        .dato span { display: block; font-size: .85rem; color: #6b7a86; }
+        .dato strong { color: var(--marino); }
+        .estado { display: inline-block; padding: 4px 16px; border-radius: 20px; font-weight: 800; background: var(--claro); color: var(--marino); }
+        .e-Pendiente { background: #fdf0c9; color: #8a6100; }
+        .e-Asignada { background: #e8e0f5; color: #4b2f8a; }
+        .e-Encurso { background: #dbe7ff; color: #1647b3; }
+        .e-Finalizada { background: #d8f3e3; color: #1b6b3a; }
+        .e-Cancelada { background: #fdecea; color: #b3261e; }
+        .linea { list-style: none; padding: 0; }
+        .linea li { padding: 8px 0; border-top: 1px solid #e3e8ef; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .ayuda { text-align: center; padding: 10px 0 40px; }
+        .ayuda a { color: var(--marino); font-weight: 700; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="caja">
+            <a href="~/"><img src="~/img/logo.webp" alt="Monky Asiste" /></a>
+            <a class="volver" href="~/">&laquo; Volver al inicio</a>
+        </div>
+    </header>
+
+    <main class="caja">
+        <h1>Consultar mi reserva</h1>
+        <p>Escriba el número de su reserva y el teléfono con el que la registró. No necesita crear una cuenta.</p>
+
+        <div class="tarjeta">
+            <form method="get" asp-action="Index">
+                <label>N.º de reserva
+                    <input type="number" name="reserva" min="1" value="@Model.ReservaID" required inputmode="numeric" />
+                </label>
+                <label>Teléfono (9 dígitos)
+                    <input type="tel" name="tel" value="@Model.Telefono" maxlength="20" required inputmode="tel" />
+                </label>
+                <button type="submit" class="btn">Consultar</button>
+            </form>
+            @if (Model.Error != "")
+            {
+                <div class="error" role="alert">@Model.Error</div>
+            }
+        </div>
+
+        @if (r != null)
+        {
+            string claseEstado = "e-" + r.Estado.Replace(" ", "");
+            <div class="tarjeta">
+                <h2 style="margin-top:0">Reserva N.º @r.ReservaID <span class="estado @claseEstado">@r.Estado</span></h2>
+                <div class="datos">
+                    <div class="dato"><span>Pasajero</span><strong>@r.PasajeroNombre</strong></div>
+                    <div class="dato"><span>Servicio</span><strong>@r.TipoServicio</strong></div>
+                    <div class="dato"><span>Fecha</span><strong>@r.FechaServicio.ToString("dd/MM/yyyy")</strong></div>
+                    <div class="dato"><span>Hora</span><strong>@r.HoraServicio.ToString(@"hh\:mm")</strong></div>
+                    <div class="dato"><span>Origen</span><strong>@r.Origen</strong></div>
+                    <div class="dato"><span>Destino</span><strong>@r.Destino</strong></div>
+                </div>
+
+                <h2>Conductor y vehículo</h2>
+                @if (r.ConductorID > 0 && r.Estado != "Cancelada")
+                {
+                    <div class="datos">
+                        <div class="dato"><span>Conductor</span><strong>@r.ConductorNombre</strong></div>
+                        @if (Model.Vehiculo != null)
+                        {
+                            <div class="dato"><span>Vehículo</span><strong>@Model.Vehiculo.Marca @Model.Vehiculo.Modelo</strong></div>
+                            <div class="dato"><span>Placa</span><strong>@Model.Vehiculo.Placa</strong></div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p>Aún no se asigna conductor. Le avisaremos por WhatsApp cuando esté programado.</p>
+                }
+
+                <h2>Seguimiento</h2>
+                <ul class="linea">
+                    @foreach (var h in Model.Historial)
+                    {
+                        <li><strong>@h.EstadoNuevo</strong><span>@h.FechaCambio.ToString("dd/MM/yyyy HH:mm")</span></li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <p class="ayuda">¿Necesita ayuda? <a href="@enlace" target="_blank" rel="noopener">Escríbanos por WhatsApp</a></p>
+    </main>
+</body>
+</html>

@@ -14,6 +14,10 @@ namespace MonkyAsiste.UI.Models
         // CAMBIOS DE ESTADO DE LA RESERVA (SE MUESTRAN AL FINAL DEL DETALLE)
         public List<HistorialReserva> Historial { get; set; } = new List<HistorialReserva>();
 
+        // CONDUCTOR Y VEHICULO YA ASIGNADOS (PARA EL MENSAJE DE WHATSAPP AL PASAJERO)
+        public Empleado? Conductor { get; set; }
+        public Vehiculo? Vehiculo { get; set; }
+
         // SELECCION ACTUAL DE LOS COMBOS (EN UNA REASIGNACION SON LOS YA ASIGNADOS)
         public int ConductorID { get; set; }
         public int VehiculoID { get; set; }

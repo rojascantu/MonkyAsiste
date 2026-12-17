@@ -27,6 +27,16 @@ builder.Services.AddRateLimiter(opts =>
         return System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(ip, _ =>
             new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10) });
     });
+
+    // CONSULTA PUBLICA DE RESERVA: MAXIMO 30 CONSULTAS CADA 10 MINUTOS POR IP (EVITA ADIVINAR TELEFONOS)
+    opts.AddPolicy("consultaWeb", ctx =>
+    {
+        string ip = ctx.Request.Headers["X-Forwarded-For"].ToString().Split(',').Last().Trim();
+        if (System.Net.IPEndPoint.TryParse(ip, out var punto)) ip = punto.Address.ToString();
+        else ip = ctx.Connection.RemoteIpAddress?.ToString() ?? "";
+        return System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter("consulta-" + ip, _ =>
+            new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(10) });
+    });
 });
 
 // AUTENTICACION POR COOKIE

@@ -30,6 +30,41 @@
     }
 </div>
 
+@if (r.Estado == "Confirmada")
+{
+    string enlaceWa = WhatsAppHelper.enlaceConfirmacion(r);
+    <div class="tarjeta" style="margin-top:16px">
+        <h3 class="subtitulo-form" style="margin-top:0">Avisar al pasajero</h3>
+        @if (enlaceWa == "")
+        {
+            <div class="aviso">El teléfono del pasajero no es válido (@r.PasajeroTelefono). Avísele por otro medio o corrija el teléfono con el administrador.</div>
+        }
+        else
+        {
+            <p class="detalle">Se abrirá WhatsApp con el mensaje ya escrito; solo presione enviar.</p>
+            <a class="btn" href="@enlaceWa" target="_blank" rel="noopener">Enviar confirmación por WhatsApp</a>
+        }
+    </div>
+}
+
+@if (r.Estado == "Asignada" && Model.Conductor != null && Model.Vehiculo != null)
+{
+    string urlBase = Context.Request.Scheme + "://" + Context.Request.Host;
+    string enlaceAsig = WhatsAppHelper.enlaceAsignacion(r, Model.Conductor, Model.Vehiculo, urlBase);
+    <div class="tarjeta" style="margin-top:16px">
+        <h3 class="subtitulo-form" style="margin-top:0">Avisar al pasajero: reserva programada</h3>
+        @if (enlaceAsig == "")
+        {
+            <div class="aviso">El teléfono del pasajero no es válido (@r.PasajeroTelefono). Avísele por otro medio o corrija el teléfono con el administrador.</div>
+        }
+        else
+        {
+            <p class="detalle">Incluye los datos de la reserva, del conductor y del vehículo, y un enlace para que el pasajero revise su reserva en la web. Si reasigna, vuelva a enviarlo.</p>
+            <a class="btn" href="@enlaceAsig" target="_blank" rel="noopener">Enviar datos del conductor por WhatsApp</a>
+        }
+    </div>
+}
+
 @if (Model.PuedeAsignar)
 {
     <div class="tarjeta" style="margin-top:16px">

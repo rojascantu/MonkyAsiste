@@ -110,6 +110,12 @@ namespace MonkyAsiste.UI.Controllers
             DetalleReservaViewModel vm = new DetalleReservaViewModel();
             vm.Reserva = r;
             vm.Historial = historialModel.listarPorReserva(r.ReservaID);
+            if (r.Estado == "Asignada" && r.ConductorID > 0 && r.VehiculoID > 0)
+            {
+                // DATOS COMPLETOS PARA EL WHATSAPP AL PASAJERO
+                vm.Conductor = empleadoModel.obtenerPorID(r.ConductorID);
+                vm.Vehiculo = vehiculoModel.obtenerPorID(r.VehiculoID);
+            }
             if (vm.PuedeAsignar)
             {
                 // COMBOS: SE PIDEN AL SERVICIO gRPC (LIBRES PARA ESE HORARIO Y QUE CUMPLEN LA ACCESIBILIDAD)
