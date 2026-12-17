@@ -182,3 +182,20 @@ html, body { overflow-x: hidden; }
 .campana-item span { font-size: 14px; }
 .campana-item small { color: #5b6b7b; font-size: 12px; }
 @media (max-width: 768px) { .campana-panel { position: fixed; top: 64px; right: 12px; left: 12px; width: auto; max-width: none; } }
+
+/* ---- DURACION ESTIMADA CON MAPA ---- */
+.ruta-fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ruta-fila input { width: 140px; }
+.ruta-fila input[readonly] { background: var(--claro); }
+.check-inline { display: flex; gap: 8px; align-items: center; font-weight: 600; margin-top: 6px; }
+.check-inline input { width: auto; }
+#rutaCaja small { display: block; margin-top: 6px; }
+
+/* ---- PERFIL DEL CONDUCTOR ---- */
+.alerta-aviso { background: #FFF6D6; border: 1px solid var(--ambar); border-left: 6px solid var(--ambar); color: var(--texto); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
+.alerta-aviso .btn { margin-top: 8px; display: inline-block; }
+.perfil-foto { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.perfil-foto img, .perfil-sin-foto { width: 130px; height: 130px; border-radius: 50%; object-fit: cover; border: 4px solid var(--ambar); background: var(--claro); }
+.perfil-foto img[hidden], .perfil-sin-foto[hidden] { display: none; }
+.perfil-sin-foto { display: flex; align-items: center; justify-content: center; color: var(--marino); font-weight: 700; }
+.opciones { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 10px; }

@@ -1,11 +1,64 @@
 @{
     ViewData["Title"] = "Panel del asesor";
+    Dictionary<string, int> totales = ViewBag.Totales;
+    List<MonkyAsiste.Domain.Entities.Reserva> pendientes = ViewBag.Pendientes;
+    List<MonkyAsiste.Domain.Entities.Reserva> hoy = ViewBag.Hoy;
+    int todas = totales.Values.Sum();
 }
-<div class="tarjeta">
+<div class="tarjeta" data-tiempo-real>
     <h2>Panel del asesor</h2>
-    <p>Bienvenido, @User.Identity?.Name.</p>
-    <p class="detalle">UsuarioID: @User.FindFirst(ClaimTypes.NameIdentifier)?.Value |
-        EmpleadoID: @User.FindFirst("EmpleadoID")?.Value |
-        Correo: @User.FindFirst(ClaimTypes.Email)?.Value</p>
-    <p>Aquí irán: nueva reserva, reservas pendientes y asignaciones.</p>
+    <p class="detalle">Bienvenido, @User.Identity?.Name. Reservas registradas: <strong>@todas</strong></p>
+    <div class="contadores">
+        @foreach (var est in ReservasViewModel.Estados)
+        {
+            <a class="contador" style="text-decoration:none;color:inherit" asp-action="Reservas" asp-route-estado="@est">
+                <strong>@totales.GetValueOrDefault(est)</strong>
+                <span class="etiqueta @ReservasViewModel.claseEstado(est)">@est</span>
+            </a>
+        }
+        <a class="contador" style="text-decoration:none;color:inherit" asp-controller="ChatWeb" asp-action="Index">
+            <strong>@ViewBag.ChatsSinResponder</strong>
+            <span class="etiqueta etiqueta-azul">Chats sin responder</span>
+        </a>
+    </div>
+    <div class="barra-acciones">
+        <a class="btn btn-grande" asp-action="Nueva">+ Nueva reserva</a>
+    </div>
+
+    <h3 class="subtitulo-form">Por confirmar</h3>
+    @if (pendientes.Count == 0)
+    {
+        <p class="detalle">No hay reservas pendientes por confirmar.</p>
+    }
+    @foreach (var r in pendientes)
+    {
+        <div class="servicio">
+            <div class="servicio-cab">
+                <span class="hora">@r.FechaServicio.ToString("dd/MM") · @r.HoraServicio.ToString(@"hh\:mm")</span>
+                <span class="etiqueta @ReservasViewModel.claseEstado(r.Estado)">@r.Estado</span>
+            </div>
+            <p><strong>@r.PasajeroNombre</strong> · @r.PasajeroTelefono · <small>@r.CanalSolicitud</small></p>
+            <p>@r.Origen &rarr; @r.Destino</p>
+            <a class="btn btn-chico" asp-action="Detalle" asp-route-id="@r.ReservaID">Ver y confirmar</a>
+        </div>
+    }
+
+    <h3 class="subtitulo-form">Servicios de hoy</h3>
+    @if (hoy.Count == 0)
+    {
+        <p class="detalle">No hay servicios programados para hoy.</p>
+    }
+    @foreach (var r in hoy)
+    {
+        <div class="servicio">
+            <div class="servicio-cab">
+                <span class="hora">@r.HoraServicio.ToString(@"hh\:mm")</span>
+                <span class="etiqueta @ReservasViewModel.claseEstado(r.Estado)">@r.Estado</span>
+            </div>
+            <p><strong>@r.PasajeroNombre</strong> · @r.TipoServicio</p>
+            <p>@r.Origen &rarr; @r.Destino</p>
+            <p class="detalle">Conductor: @(string.IsNullOrEmpty(r.ConductorNombre) ? "sin asignar" : r.ConductorNombre)</p>
+            <a class="btn btn-chico btn-claro" asp-action="Detalle" asp-route-id="@r.ReservaID">Ver detalle</a>
+        </div>
+    }
 </div>

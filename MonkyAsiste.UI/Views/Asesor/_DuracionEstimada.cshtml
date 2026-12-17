@@ -1,0 +1,17 @@
+@model ReservaFormViewModel
+<div class="campo ancho" id="rutaCaja">
+    <label for="DuracionEstimadaMin">Duración estimada (minutos)</label>
+    <div class="ruta-fila">
+        <input asp-for="DuracionEstimadaMin" type="number" min="15" max="720" step="5" />
+        <button type="button" class="btn btn-claro" id="rutaCalcular">Calcular con el mapa</button>
+    </div>
+    <label class="check-inline" id="rutaManualCaja" hidden><input type="checkbox" id="rutaManual" /> Cambiar manualmente la duración sugerida</label>
+    <span asp-validation-for="DuracionEstimadaMin" class="error-campo"></span>
+    <div id="rutaOpciones" class="form-grid" hidden>
+        <div class="campo"><label for="rutaSelOrigen">Origen encontrado</label><select id="rutaSelOrigen"></select></div>
+        <div class="campo"><label for="rutaSelDestino">Destino encontrado</label><select id="rutaSelDestino"></select></div>
+    </div>
+    <small id="rutaResumen" class="detalle" aria-live="polite">Escriba el origen y el destino y pulse «Calcular con el mapa» para sugerir la duración. Si lo prefiere, ingrésela a mano.</small>
+    <small class="detalle">Direcciones y rutas: datos de © OpenStreetMap. La duración es una estimación.</small>
+</div>
+<script src="~/js/ruta-estimada.js" asp-append-version="true"></script>

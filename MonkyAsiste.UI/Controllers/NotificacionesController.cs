@@ -12,14 +12,19 @@ namespace MonkyAsiste.UI.Controllers
     public class NotificacionesController : Controller
     {
         private readonly ReservaModel reservaModel;
-        public NotificacionesController(ReservaModel reservaModel) { this.reservaModel = reservaModel; }
+        private readonly PerfilConductorModel perfilModel;
+        public NotificacionesController(ReservaModel reservaModel, PerfilConductorModel perfilModel)
+        {
+            this.reservaModel = reservaModel;
+            this.perfilModel = perfilModel;
+        }
 
         [HttpGet]
         public IActionResult Resumen()
         {
             string rol = User.FindFirst(ClaimTypes.Role)?.Value ?? "";
             int empleadoID = int.TryParse(User.FindFirst("EmpleadoID")?.Value, out int e) ? e : 0;
-            int chatWeb = 0, pendientes = 0, asignados = 0;
+            int chatWeb = 0, pendientes = 0, asignados = 0, perfil = 0;
             try
             {
                 if (rol == "Asesor" || rol == "Administrador")
@@ -30,12 +35,13 @@ namespace MonkyAsiste.UI.Controllers
                 else if (rol == "Conductor")
                 {
                     reservaModel.listar("Asignada", null, null, empleadoID, 1, 1, out asignados); // SERVICIOS NUEVOS
+                    perfil = perfilModel.obtener(empleadoID).Habilitado ? 0 : 1;                    // PERFIL POR COMPLETAR
                 }
             }
             catch { /* SI LA BD FALLA, LOS PUNTOS SE MUESTRAN EN CERO */ }
 
             Response.Headers["Cache-Control"] = "no-store";
-            return Json(new { chatWeb, pendientes, asignados });
+            return Json(new { chatWeb, pendientes, asignados, perfil });
         }
     }
 }

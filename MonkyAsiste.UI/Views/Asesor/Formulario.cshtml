@@ -57,12 +57,6 @@
                 <input asp-for="HoraServicio" type="time" />
                 <span asp-validation-for="HoraServicio" class="error-campo"></span>
             </div>
-            <div class="campo">
-                <label asp-for="DuracionEstimadaMin">Duración estimada (minutos)</label>
-                <input asp-for="DuracionEstimadaMin" type="number" />
-                <span asp-validation-for="DuracionEstimadaMin" class="error-campo"></span>
-            </div>
-            <div class="campo"></div>
             <div class="campo ancho">
                 <label asp-for="Origen">Dirección de origen</label>
                 <input asp-for="Origen" />
@@ -73,6 +67,7 @@
                 <input asp-for="Destino" />
                 <span asp-validation-for="Destino" class="error-campo"></span>
             </div>
+            <partial name="_DuracionEstimada" model="Model" />
         </div>
 
         <h3 class="subtitulo-form">Necesidades de asistencia</h3>

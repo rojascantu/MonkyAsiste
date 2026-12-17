@@ -1,0 +1,108 @@
+@model PerfilConductorFormViewModel
+@{
+    ViewData["Title"] = "Mi perfil";
+    string urlFoto = Url.Action("Conductor", "Fotos", new { id = Model.EmpleadoID, v = DateTime.UtcNow.Ticks }) ?? "";
+}
+<div class="tarjeta">
+    <h2>Mi perfil</h2>
+    @if (Model.Habilitado)
+    {
+        <div class="alerta-ok">Perfil completo: usted puede recibir servicios.</div>
+    }
+    else
+    {
+        <div class="alerta-aviso">Complete todos los datos y suba su foto para poder recibir servicios. Los pasajeros verán su foto para reconocerlo.</div>
+    }
+
+    <form method="post" enctype="multipart/form-data" asp-action="Perfil">
+        <div asp-validation-summary="ModelOnly" class="alerta-error"></div>
+
+        <h3 class="subtitulo-form">Foto</h3>
+        <div class="perfil-foto">
+            @if (Model.TieneFoto)
+            {
+                <img id="fotoVista" src="@urlFoto" alt="Mi foto" />
+            }
+            else
+            {
+                <img id="fotoVista" alt="" hidden />
+                <div id="fotoVacia" class="perfil-sin-foto">Sin foto</div>
+            }
+            <div class="campo">
+                <label for="foto">@(Model.TieneFoto ? "Cambiar foto" : "Subir foto (obligatoria)")</label>
+                <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp" />
+                <small class="detalle">Una foto de frente, con buena luz. Se reduce automáticamente antes de enviarla.</small>
+            </div>
+        </div>
+
+        <h3 class="subtitulo-form">Idiomas</h3>
+        <div class="opciones">
+            @foreach (var i in PerfilConductorFormViewModel.Idiomas)
+            {
+                <label class="check-inline"><input type="checkbox" name="IdiomasSel" value="@i" checked="@Model.IdiomasSel.Contains(i)" /> @i</label>
+            }
+        </div>
+        <div class="campo">
+            <label asp-for="IdiomasOtros">Otros idiomas (separados por coma)</label>
+            <input asp-for="IdiomasOtros" maxlength="80" />
+        </div>
+
+        <h3 class="subtitulo-form">Preferencias de viaje</h3>
+        <div class="opciones">
+            @foreach (var p in PerfilConductorFormViewModel.Preferencias)
+            {
+                <label class="check-inline"><input type="checkbox" name="PreferenciasSel" value="@p" checked="@Model.PreferenciasSel.Contains(p)" /> @p</label>
+            }
+        </div>
+        <div class="campo">
+            <label asp-for="PreferenciasOtras">Otras preferencias (separadas por coma)</label>
+            <input asp-for="PreferenciasOtras" maxlength="100" />
+        </div>
+
+        <h3 class="subtitulo-form">Contacto de emergencia y licencia</h3>
+        <div class="form-grid">
+            <div class="campo">
+                <label asp-for="EmergenciaNombre">Nombre del contacto de emergencia</label>
+                <input asp-for="EmergenciaNombre" maxlength="100" />
+            </div>
+            <div class="campo">
+                <label asp-for="EmergenciaTelefono">Teléfono del contacto</label>
+                <input asp-for="EmergenciaTelefono" inputmode="tel" maxlength="20" />
+            </div>
+            <div class="campo">
+                <label asp-for="LicenciaVence">Vencimiento de su licencia de conducir</label>
+                <input asp-for="LicenciaVence" type="date" min="@HoraLima.Hoy.ToString("yyyy-MM-dd")" />
+            </div>
+        </div>
+
+        <div class="barra-acciones">
+            <button class="btn btn-principal btn-grande" type="submit">Guardar perfil</button>
+        </div>
+    </form>
+</div>
+<script>
+    // REDUCE LA FOTO (MAX. 600 PX, JPG) ANTES DE ENVIARLA Y MUESTRA LA VISTA PREVIA
+    (function () {
+        var input = document.getElementById('foto'), vista = document.getElementById('fotoVista'), vacia = document.getElementById('fotoVacia');
+        input.addEventListener('change', async function () {
+            var f = input.files[0];
+            if (!f) { return; }
+            try {
+                var bmp = await createImageBitmap(f);
+                var escala = Math.min(1, 600 / Math.max(bmp.width, bmp.height));
+                var c = document.createElement('canvas');
+                c.width = Math.round(bmp.width * escala); c.height = Math.round(bmp.height * escala);
+                c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+                var blob = await new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.85); });
+                var dt = new DataTransfer();
+                dt.items.add(new File([blob], 'foto.jpg', { type: 'image/jpeg' }));
+                input.files = dt.files;
+                vista.src = URL.createObjectURL(blob);
+            } catch (e) {
+                vista.src = URL.createObjectURL(f);   // SI EL NAVEGADOR NO PUEDE REDUCIRLA, SE ENVIA TAL CUAL (MAX. 1.5 MB)
+            }
+            vista.hidden = false;
+            if (vacia) { vacia.hidden = true; }
+        });
+    })();
+</script>

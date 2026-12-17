@@ -62,7 +62,8 @@
             else if (rol == "Conductor")
             {
                 <a class="@(controlador == "Conductor" && accion == "Index" ? "activo" : "")" asp-controller="Conductor" asp-action="Index">Inicio</a>
-                <a class="@(controlador == "Conductor" && accion != "Index" ? "activo" : "")" asp-controller="Conductor" asp-action="Servicios">Mis servicios<span class="punto" data-badge="asignados" hidden></span></a>
+                <a class="@(controlador == "Conductor" && accion != "Index" && accion != "Perfil" ? "activo" : "")" asp-controller="Conductor" asp-action="Servicios">Mis servicios<span class="punto" data-badge="asignados" hidden></span></a>
+                <a class="@(controlador == "Conductor" && accion == "Perfil" ? "activo" : "")" asp-controller="Conductor" asp-action="Perfil">Mi perfil<span class="punto" data-badge="perfil" hidden></span></a>
             }
         </nav>
 

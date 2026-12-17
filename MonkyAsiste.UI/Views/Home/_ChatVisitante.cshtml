@@ -5,6 +5,14 @@
     #chat form { display: flex; gap: 8px; margin-top: 6px; }
     #chat [hidden], #panelBot[hidden] { display: none; }
     #chat :disabled { opacity: .55; cursor: default; }
+    .chatBotones { z-index: 1000; }
+    #panelBot, #chat { z-index: 1100; }
+    /* CELULAR: LOS BOTONES EN COLUMNA NO DEBEN CUBRIR EL BOTON DE WHATSAPP (DERECHA) */
+    @@media (max-width: 700px) {
+        .chatBotones { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; pointer-events: none; }
+        .chatBotones .btn { pointer-events: auto; padding: 10px 16px; font-size: 15px; }
+        #panelBot, #chat { bottom: 128px; max-height: calc(100vh - 150px); }
+    }
 </style>
 <div class="chatBotones">
     <button class="btn" type="button" id="abrirBot">Preguntas frecuentes</button>

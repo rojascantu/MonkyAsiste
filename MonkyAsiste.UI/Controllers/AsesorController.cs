@@ -30,8 +30,17 @@ namespace MonkyAsiste.UI.Controllers
             this.vehiculoModel = vehiculoModel;
         }
 
+        // ---------- INICIO: RESUMEN, POR CONFIRMAR Y SERVICIOS DE HOY ----------
         public IActionResult Index()
         {
+            ViewBag.Totales = reservaModel.resumen(null);   // null = TODOS LOS CONDUCTORES
+            int total;
+            // LAS MAS PROXIMAS PRIMERO (LA BD LAS ENTREGA DE MAS NUEVA A MAS ANTIGUA)
+            ViewBag.Pendientes = reservaModel.listar("Pendiente", null, null, null, 1, 50, out total)
+                                    .OrderBy(r => r.FechaServicio).ThenBy(r => r.HoraServicio).Take(5).ToList();
+            ViewBag.Hoy = reservaModel.listar(null, HoraLima.Hoy, null, null, 1, 50, out total)
+                                    .OrderBy(r => r.HoraServicio).ToList();
+            ViewBag.ChatsSinResponder = MonkyAsiste.UI.Hubs.ChatWebMemoria.sinResponder();
             return View();
         }
 

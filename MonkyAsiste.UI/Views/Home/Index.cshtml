@@ -29,12 +29,13 @@
         html { scroll-behavior: smooth; }
         body { font: 18px/1.6 Nunito, system-ui, sans-serif; color: var(--texto); background: #fff; }
         .caja { max-width: 1100px; margin: auto; padding: 0 20px; }
-        header { border-bottom: 4px solid var(--ambar); }
+        header { border-bottom: 4px solid var(--ambar); position: relative; }
         header .caja { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding-top: 10px; padding-bottom: 10px; }
         header img { display: block; height: 64px; }
         nav { display: flex; flex-wrap: wrap; gap: 18px; }
         nav a, footer a { color: var(--marino); font-weight: 700; text-decoration: none; }
         nav a:hover, footer a:hover { color: var(--azul); }
+        .menu-btn { display: none; background: none; border: 2px solid var(--marino); color: var(--marino); border-radius: 8px; font-size: 24px; line-height: 1; padding: 6px 12px; cursor: pointer; }
         h1, h2, h3 { color: var(--marino); line-height: 1.15; }
         h1 { font-size: clamp(2.2rem, 5.5vw, 3.6rem); font-style: italic; font-weight: 800; }
         h2 { font-size: 1.9rem; margin-bottom: 20px; }
@@ -56,17 +57,30 @@
         label { display: grid; gap: 4px; font-size: .95rem; font-weight: 700; }
         input, select { font: inherit; padding: 10px; border: 1px solid #9aa4b2; border-radius: 8px; width: 100%; }
         :focus-visible { outline: 3px solid var(--ambar); outline-offset: 2px; }
-        .flotante { position: fixed; right: 16px; bottom: 16px; background: #128C4A; }
+        .flotante { position: fixed; right: 16px; bottom: 16px; background: #128C4A; z-index: 1200; }
         footer { padding: 36px 0 100px; text-align: center; }
         footer img { width: min(320px, 90%); height: auto; }
         @@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+        /* CELULAR: MENU HAMBURGUESA Y TEXTO DEL HERO CENTRADO */
+        @@media (max-width: 700px) {
+            header .caja { flex-wrap: wrap; }
+            header img { height: 52px; }
+            .menu-btn { display: block; }
+            nav { display: none; flex-direction: column; gap: 0; width: 100%; }
+            nav.abierto { display: flex; }
+            nav a { padding: 14px 4px; border-top: 1px solid #e3e8ef; text-align: center; }
+            .hero .caja { text-align: center; }
+            .hero p { margin-left: auto; margin-right: auto; }
+            .flotante { padding: 10px 16px; font-size: 16px; }
+        }
     </style>
 </head>
 <body>
     <header>
         <div class="caja">
             <a href="#inicio"><img src="~/img/logo.webp" alt="Monky Asiste" /></a>
-            <nav>
+            <button type="button" class="menu-btn" id="menuBtn" aria-label="Abrir menú" aria-expanded="false">&#9776;</button>
+            <nav id="menuNav">
                 <a href="#nosotros">Nosotros</a>
                 <a href="#servicios">Servicios</a>
                 <a href="#reserva">Reservar</a>
@@ -172,5 +186,13 @@
         });
     </script>
     <partial name="_ChatVisitante" />
+    <script>
+        // MENU HAMBURGUESA (CELULAR): ABRE/CIERRA Y SE CIERRA AL ELEGIR UNA OPCION
+        (function () {
+            var btn = document.getElementById('menuBtn'), nav = document.getElementById('menuNav');
+            btn.onclick = function () { btn.setAttribute('aria-expanded', nav.classList.toggle('abierto')); };
+            nav.addEventListener('click', function (e) { if (e.target.tagName === 'A') { nav.classList.remove('abierto'); btn.setAttribute('aria-expanded', 'false'); } });
+        })();
+    </script>
 </body>
 </html>

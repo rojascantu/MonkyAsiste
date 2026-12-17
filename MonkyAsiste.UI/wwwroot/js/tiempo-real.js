@@ -127,7 +127,7 @@
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (d) {
                     if (!d) { return; }
-                    totalPendientes = (d.chatWeb || 0) + (d.pendientes || 0) + (d.asignados || 0);
+                    totalPendientes = (d.chatWeb || 0) + (d.pendientes || 0) + (d.asignados || 0) + (d.perfil || 0);
                     document.querySelectorAll("[data-badge]").forEach(function (el) {
                         var k = el.getAttribute("data-badge");
                         ponerPunto(el, k === "total" ? totalPendientes : (d[k] || 0));

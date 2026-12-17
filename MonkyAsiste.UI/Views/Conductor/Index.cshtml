@@ -1,8 +1,19 @@
 @{
     ViewData["Title"] = "Panel del conductor";
 }
+@{
+    MonkyAsiste.Domain.Entities.PerfilConductor perfil = ViewBag.Perfil;
+}
 <div class="tarjeta" data-tiempo-real>
     <h2>Hola, @User.Identity?.Name</h2>
+    @if (!perfil.Habilitado)
+    {
+        <div class="alerta-aviso">
+            <strong>@(perfil.Completo ? "Su licencia está vencida." : "Complete su perfil para recibir servicios.")</strong>
+            @(perfil.Completo ? "Actualice la fecha de vencimiento de su licencia." : "Faltan datos como su foto, idiomas, preferencias y contacto de emergencia. Mientras tanto no se le podrán asignar servicios.")
+            <a class="btn btn-chico" asp-action="Perfil">Completar mi perfil</a>
+        </div>
+    }
     <p class="detalle">Resumen de sus servicios</p>
     <div class="contadores">
         <div class="contador"><strong>@ViewBag.PorRealizar</strong>Por realizar</div>

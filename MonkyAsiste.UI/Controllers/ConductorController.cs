@@ -13,8 +13,10 @@ namespace MonkyAsiste.UI.Controllers
     {
         private readonly ReservaModel reservaModel;
         private readonly NotificadorTiempoReal notificador;
-        public ConductorController(ReservaModel reservaModel, NotificadorTiempoReal notificador)
+        private readonly PerfilConductorModel perfilModel;
+        public ConductorController(ReservaModel reservaModel, NotificadorTiempoReal notificador, PerfilConductorModel perfilModel)
         {
+            this.perfilModel = perfilModel;
             this.notificador = notificador;
             this.reservaModel = reservaModel;
         }
@@ -27,7 +29,48 @@ namespace MonkyAsiste.UI.Controllers
             ViewBag.PorRealizar = totales.GetValueOrDefault("Asignada");
             ViewBag.EnCurso = totales.GetValueOrDefault("En curso");
             ViewBag.Finalizados = totales.GetValueOrDefault("Finalizada");
+            ViewBag.Perfil = perfilModel.obtener(empleadoActual());   // AVISO SI EL PERFIL ESTA INCOMPLETO
             return View();
+        }
+
+        // ---------- MI PERFIL ----------
+        [HttpGet]
+        public IActionResult Perfil()
+        {
+            return View(PerfilConductorFormViewModel.desdePerfil(perfilModel.obtener(empleadoActual())));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Perfil(PerfilConductorFormViewModel vm, IFormFile? foto)
+        {
+            int id = empleadoActual();   // SIEMPRE EL DE LA SESION, NUNCA EL DEL FORMULARIO
+            string error = perfilModel.guardar(vm.aPerfil(id));
+            if (error == "" && foto != null && foto.Length > 0)
+            {
+                using (var ms = new MemoryStream())
+                {
+                    await foto.CopyToAsync(ms);
+                    error = perfilModel.guardarFoto(id, ms.ToArray());
+                }
+            }
+
+            var actual = perfilModel.obtener(id);
+            if (error != "")
+            {
+                vm.EmpleadoID = id;
+                vm.TieneFoto = actual.TieneFoto; vm.Completo = actual.Completo; vm.Habilitado = actual.Habilitado;
+                ModelState.AddModelError("", error);
+                return View(vm);
+            }
+
+            if (actual.Habilitado)
+                TempData["Mensaje"] = "Perfil guardado. ¡Ya puede recibir servicios!";
+            else if (!actual.TieneFoto)
+                TempData["Mensaje"] = "Perfil guardado. Aún falta subir su foto para poder recibir servicios.";
+            else
+                TempData["Mensaje"] = "Perfil guardado.";
+            return RedirectToAction("Perfil");
         }
 
         // ---------- MIS SERVICIOS ----------
