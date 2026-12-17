@@ -1,16 +1,5 @@
-﻿/* =====================================================================
-   MonkyAsiste - Base de datos completa (SQL Server)
-   Como usarlo: abrir en SQL Server Management Studio y presionar F5 UNA vez.
-   En Azure SQL: crear la base desde el portal y ejecutar desde "Hora de Peru".
+﻿/* MonkyAsiste - BD FINAL, FINAL. */
 
-   Cuentas (clave: Monky2026*)
-     admin@monkyasiste.pe       Administrador
-     asesor@monkyasiste.pe      Asesor
-     bohorquez@monkyasiste.pe   Conductor (Andy Bohorquez)
-     rojas@monkyasiste.pe       Conductor (Diego Rojas)
-   ===================================================================== */
-
--- ATENCION: si la base ya existe, se borra (con sus datos) y se crea de nuevo
 USE master;
 GO
 IF DB_ID('MonkyAsisteBD') IS NOT NULL
