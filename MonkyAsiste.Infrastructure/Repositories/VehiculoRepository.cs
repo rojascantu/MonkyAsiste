@@ -14,9 +14,6 @@ namespace MonkyAsiste.Infrastructure.Repositories
             this.context = context;
         }
 
-        // CONVIERTE LA FILA ACTUAL DEL READER EN UN VEHICULO
-        // ORDEN: 0 VehiculoID, 1 Placa, 2 Marca, 3 Modelo, 4 Anio (smallint), 5 Capacidad (tinyint),
-        //        6 AdaptadoSillaRuedas, 7 TieneRampa, 8 TieneAnclajes, 9 Estado
         private Vehiculo leerVehiculo(SqlDataReader dr)
         {
             Vehiculo v = new Vehiculo();
@@ -50,7 +47,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                     while (dr.Read())
                     {
                         vehiculos.Add(leerVehiculo(dr));
-                        totalRegistros = dr.GetInt32(10); // 10 TotalRegistros
+                        totalRegistros = dr.GetInt32(10);
                     }
                 }
             }
@@ -75,7 +72,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 using (SqlDataReader dr = command.ExecuteReader())
                 {
                     while (dr.Read())
-                        vehiculos.Add(leerVehiculo(dr));   // MISMAS COLUMNAS QUE SP_Vehiculo_Listar (0 A 9)
+                        vehiculos.Add(leerVehiculo(dr));
                 }
             }
             return vehiculos;
@@ -116,7 +113,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 pId.Direction = ParameterDirection.Output;
                 command.Parameters.Add(pId);
                 command.ExecuteNonQuery();
-                return (int)pId.Value; // 0 = PLACA REPETIDA
+                return (int)pId.Value;
             }
         }
 
@@ -142,7 +139,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 {
                     command.ExecuteNonQuery();
                 }
-                catch (SqlException ex) when (ex.Number == 50020) // EL SP LANZA 50020 SI LA PLACA ES DE OTRO
+                catch (SqlException ex) when (ex.Number == 50020)
                 {
                     return -1;
                 }

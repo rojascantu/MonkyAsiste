@@ -5,8 +5,7 @@ using System.Globalization;
 
 namespace MonkyAsiste.UI.GrpcServicios
 {
-    // SERVIDOR gRPC: HEREDA DE LA CLASE BASE QUE GENERA EL ARCHIVO .proto
-    // REUTILIZA LOS MISMOS Model QUE USA LA WEB API (Model -> Service -> Repository -> SP)
+    // Responde quiénes están libres (lado servidor de gRPC)
     public class DisponibilidadGrpcService : Disponibilidad.DisponibilidadBase
     {
         private readonly EmpleadoModel empleadoModel;
@@ -17,10 +16,8 @@ namespace MonkyAsiste.UI.GrpcServicios
             this.vehiculoModel = vehiculoModel;
         }
 
-        // EL NOMBRE "Consultar" LO FIJA EL .proto (NO SE PUEDE ESCRIBIR EN MINUSCULA)
         public override Task<DisponibilidadReply> Consultar(ConsultaRequest request, ServerCallContext context)
         {
-            // VALIDACIONES: SE RESPONDE InvalidArgument (EL "400" DE gRPC)
             DateTime fecha;
             if (!DateTime.TryParseExact(request.Fecha, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha))
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "Indique la fecha con el formato aaaa-mm-dd."));

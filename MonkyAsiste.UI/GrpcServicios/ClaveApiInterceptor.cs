@@ -3,8 +3,7 @@ using Grpc.Core.Interceptors;
 
 namespace MonkyAsiste.UI.GrpcServicios
 {
-    // PROTECCION SENCILLA: TODA LLAMADA gRPC DEBE TRAER LA CABECERA "x-api-key"
-    // CON LA CLAVE DE appsettings.json (Grpc:ClaveApi). SI NO, SE RESPONDE Unauthenticated
+    // Solo deja pasar las llamadas que traen la clave correcta
     public class ClaveApiInterceptor : Interceptor
     {
         private readonly string clave;

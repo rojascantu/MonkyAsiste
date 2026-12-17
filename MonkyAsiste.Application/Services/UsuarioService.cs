@@ -17,12 +17,12 @@ namespace MonkyAsiste.Application.Services
             if (usuario == null)
                 return null;
 
-            // COMPARA LA CLAVE ESCRITA CON EL HASH GUARDADO EN LA BD
+            // Compara la contraseña escrita con la encriptada
             bool claveCorrecta = BCrypt.Net.BCrypt.Verify(clave, usuario.Clave);
             if (!claveCorrecta)
                 return null;
 
-            usuario.Clave = ""; // NO SE DEVUELVE EL HASH
+            usuario.Clave = "";
             return usuario;
         }
     }

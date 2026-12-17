@@ -25,8 +25,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 using (SqlDataReader dr = command.ExecuteReader())
                 {
                     while (dr.Read())
-                    {   // ORDEN: 0 HistorialID, 1 ReservaID, 2 EstadoAnterior, 3 EstadoNuevo,
-                        //        4 UsuarioNombre, 5 FechaCambio, 6 Observacion
+                    {
                         HistorialReserva h = new HistorialReserva();
                         h.HistorialID = dr.GetInt32(0);
                         h.ReservaID = dr.GetInt32(1);

@@ -2,11 +2,10 @@ using MonkyAsiste.Domain.Entities;
 
 namespace MonkyAsiste.UI.Models
 {
-    // DATOS QUE LA VISTA "PERSONAL" NECESITA (LISTA + FILTROS + PAGINACION)
     public class PersonalViewModel
     {
         public List<Empleado> Empleados { get; set; } = new List<Empleado>();
-        public List<Rol> Roles { get; set; } = new List<Rol>();   // PARA EL COMBO DE FILTRO
+        public List<Rol> Roles { get; set; } = new List<Rol>();
         public string? Buscar { get; set; }
         public int? RolID { get; set; }
         public int Pagina { get; set; } = 1;

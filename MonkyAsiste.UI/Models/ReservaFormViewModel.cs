@@ -2,10 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MonkyAsiste.UI.Models
 {
-    // DATOS DEL FORMULARIO "NUEVA RESERVA"
     public class ReservaFormViewModel
     {
-        // OPCIONES PERMITIDAS (CANAL COINCIDE CON EL CHECK DE LA BD)
         public static readonly string[] Canales = { "WhatsApp", "Chat con asesor", "Web" };
         public static readonly string[] TiposServicio =
         {
@@ -14,11 +12,9 @@ namespace MonkyAsiste.UI.Models
             "Compras y actividades cotidianas", "Otro"
         };
 
-        // 0 = RESERVA NUEVA; > 0 = SE ESTA EDITANDO
         public int ReservaID { get; set; }
         public bool EsNuevo => ReservaID == 0;
 
-        // PASAJERO
         [Required(ErrorMessage = "El nombre del pasajero es obligatorio.")]
         [StringLength(120)]
         public string PasajeroNombre { get; set; } = "";
@@ -27,7 +23,6 @@ namespace MonkyAsiste.UI.Models
         [RegularExpression(@"^[0-9+ ]{7,15}$", ErrorMessage = "Teléfono no válido (7 a 15 dígitos).")]
         public string PasajeroTelefono { get; set; } = "";
 
-        // SOLICITUD
         [Required(ErrorMessage = "Seleccione el canal de recepción.")]
         public string CanalSolicitud { get; set; } = "";
 
@@ -51,7 +46,6 @@ namespace MonkyAsiste.UI.Models
         [StringLength(200)]
         public string Destino { get; set; } = "";
 
-        // ASISTENCIA
         [StringLength(60)]
         public string? TipoApoyo { get; set; }
 

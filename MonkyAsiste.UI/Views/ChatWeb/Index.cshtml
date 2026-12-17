@@ -17,7 +17,7 @@
 @if (Model.VerHistorial)
 {
 <div class="tarjeta">
-    <p class="detalle">Conversaciones guardadas en la base de datos (hora de Lima).</p>
+    <p class="detalle">Conversaciones anteriores (hora de Lima).</p>
 
     <div class="tabla-caja">
         <table class="tabla">
@@ -81,10 +81,9 @@ else
 </div>
 }
 <script>
-    // signalr.min.js SE CARGA AL FINAL DEL _Layout
     document.addEventListener('DOMContentLoaded', function () {
-        if (!document.getElementById('lista')) return;   // EN LA PESTAÑA HISTORIAL NO HAY BANDEJA EN VIVO
-        window.chatReservaID = -1;   // EN ESTA PAGINA NO SE MUESTRA EL AVISO EMERGENTE DEL CHAT WEB
+        if (!document.getElementById('lista')) return;
+        window.chatReservaID = -1;
         var $ = function (id) { return document.getElementById(id); };
         var actual = null, chats = [], nuevos = {};
         var hub = new signalR.HubConnectionBuilder().withUrl('/chatWebHub', { skipNegotiation: true, transport: signalR.HttpTransportType.WebSockets }).withAutomaticReconnect().build();
@@ -95,7 +94,6 @@ else
             e.textContent = texto;
             return e;
         }
-        // UNA SOLA FILA POR CONVERSACION, ESTILO WHATSAPP
         function pintarLista() {
             $('lista').textContent = chats.length ? '' : 'Sin conversaciones.';
             chats.forEach(function (c) {

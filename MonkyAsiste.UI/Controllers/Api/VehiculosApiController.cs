@@ -6,7 +6,6 @@ using MonkyAsiste.UI.Models;
 
 namespace MonkyAsiste.UI.Controllers.Api
 {
-    // API REST DE VEHICULOS (SOLO LECTURA): /monky/api/vehiculos
     [ApiController]
     [Route("monky/api/vehiculos")]
     [Authorize(Roles = "Asesor,Administrador")]
@@ -18,7 +17,6 @@ namespace MonkyAsiste.UI.Controllers.Api
             this.vehiculoModel = vehiculoModel;
         }
 
-        // GET /monky/api/vehiculos?estado=Disponible&buscar=abc&pagina=1&tamanoPagina=10
         [HttpGet]
         public IActionResult listar(string? estado, string? buscar, int pagina = 1, int tamanoPagina = 10)
         {
@@ -39,7 +37,6 @@ namespace MonkyAsiste.UI.Controllers.Api
             return Ok(resultado);
         }
 
-        // GET /monky/api/vehiculos/2
         [HttpGet("{id:int}")]
         public IActionResult obtener(int id)
         {

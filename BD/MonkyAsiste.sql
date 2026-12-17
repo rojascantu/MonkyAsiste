@@ -88,7 +88,7 @@ GO
 
 CREATE TABLE Reserva (
     ReservaID             INT IDENTITY(1,1) CONSTRAINT PK_Reserva PRIMARY KEY,
-    -- Pasajero (guardado en la reserva durante el MVP)
+    -- Pasajero (guardado en la reserva)
     PasajeroNombre        NVARCHAR(120) NOT NULL,
     PasajeroTelefono      VARCHAR(15)   NOT NULL,
     -- Solicitud
@@ -548,7 +548,6 @@ BEGIN
 END
 GO
 
--- Se crea primero vacio y luego se completa
 IF OBJECT_ID('dbo.SP_Reserva_Insertar','P') IS NULL
     EXEC('CREATE PROCEDURE dbo.SP_Reserva_Insertar AS RETURN');
 GO
@@ -664,7 +663,6 @@ BEGIN
 END
 GO
 
--- Se crea primero vacio y luego se completa
 IF OBJECT_ID('dbo.SP_Reserva_Actualizar','P') IS NULL
     EXEC('CREATE PROCEDURE dbo.SP_Reserva_Actualizar AS RETURN');
 GO
@@ -956,12 +954,10 @@ BEGIN
 END
 GO
 
--- Se crea primero vacio y luego se completa
 IF OBJECT_ID('dbo.SP_Reserva_ConfirmarPasajero','P') IS NULL
     EXEC('CREATE PROCEDURE dbo.SP_Reserva_ConfirmarPasajero AS RETURN');
 GO
 
--- Requiere Fase2_ReservaWeb.sql y Fase7_HoraLima.sql
 ALTER PROCEDURE dbo.SP_Reserva_ConfirmarPasajero
     @ReservaID INT
 AS
@@ -997,7 +993,7 @@ INSERT INTO Rol (Nombre, Descripcion) VALUES
  (N'Conductor',     N'Realiza los servicios que le asignan');
 GO
 
--- Personal (datos inventados). Licencia del conductor = Q + su DNI
+-- Personal. Licencia del conductor = Q + su DNI
 INSERT INTO Empleado (Nombres, Apellidos, DNI, Correo, Telefono, RolID, Licencia) VALUES
  (N'Carla', N'Mendoza Torres', '45871236', N'admin@monkyasiste.pe',     '987214536', 1, NULL),
  (N'Luis',  N'Paredes Salas',  '43298715', N'asesor@monkyasiste.pe',    '956381742', 2, NULL),

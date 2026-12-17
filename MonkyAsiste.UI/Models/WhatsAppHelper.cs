@@ -2,10 +2,9 @@ using MonkyAsiste.Domain.Entities;
 
 namespace MonkyAsiste.UI.Models
 {
-    // ARMA LOS ENLACES wa.me PARA ESCRIBIRLE AL PASAJERO (EL ASESOR SOLO PRESIONA ENVIAR)
+    // Arma el mensaje de WhatsApp para el pasajero
     public static class WhatsAppHelper
     {
-        // DEJA SOLO NUMEROS Y AGREGA 51 (PERU). SI NO ES VALIDO DEVUELVE ""
         public static string telefonoPeru(string telefono)
         {
             string digitos = new string((telefono ?? "").Where(char.IsDigit).ToArray());
@@ -14,7 +13,6 @@ namespace MonkyAsiste.UI.Models
             return "";
         }
 
-        // MENSAJE DE RESERVA CONFIRMADA (SIN DATOS DE CONDUCTOR TODAVIA)
         public static string enlaceConfirmacion(Reserva r)
         {
             string tel = telefonoPeru(r.PasajeroTelefono);
@@ -33,14 +31,11 @@ namespace MonkyAsiste.UI.Models
             return "https://wa.me/" + tel + "?text=" + Uri.EscapeDataString(texto);
         }
 
-        // MENSAJE DE RESERVA PROGRAMADA CON CONDUCTOR, VEHICULO Y LINK PARA VER/CONFIRMAR EN LA WEB
-        // urlBase EJEMPLO: https://miapp.azurewebsites.net
         public static string enlaceAsignacion(Reserva r, Empleado conductor, Vehiculo vehiculo, string urlBase)
         {
             string tel = telefonoPeru(r.PasajeroTelefono);
             if (tel == "") return "";
 
-            // LINK PUBLICO (SE CREA EN LA ETAPA 3): RESERVA + TELEFONO DE 9 DIGITOS
             string linkWeb = urlBase + "/Consulta?reserva=" + r.ReservaID + "&tel=" + tel.Substring(2);
 
             string texto =

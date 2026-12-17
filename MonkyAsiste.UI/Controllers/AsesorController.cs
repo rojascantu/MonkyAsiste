@@ -8,6 +8,7 @@ using System.Security.Claims;
 
 namespace MonkyAsiste.UI.Controllers
 {
+    // Todo lo que hace el asesor: crear, editar, confirmar, asignar y cancelar reservas
     [Authorize(Roles = "Asesor")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public class AsesorController : Controller
@@ -30,12 +31,10 @@ namespace MonkyAsiste.UI.Controllers
             this.vehiculoModel = vehiculoModel;
         }
 
-        // ---------- INICIO: RESUMEN, POR CONFIRMAR Y SERVICIOS DE HOY ----------
         public IActionResult Index()
         {
-            ViewBag.Totales = reservaModel.resumen(null);   // null = TODOS LOS CONDUCTORES
+            ViewBag.Totales = reservaModel.resumen(null);
             int total;
-            // LAS MAS PROXIMAS PRIMERO (LA BD LAS ENTREGA DE MAS NUEVA A MAS ANTIGUA)
             ViewBag.Pendientes = reservaModel.listar("Pendiente", null, null, null, 1, 50, out total)
                                     .OrderBy(r => r.FechaServicio).ThenBy(r => r.HoraServicio).Take(5).ToList();
             ViewBag.Hoy = reservaModel.listar(null, HoraLima.Hoy, null, null, 1, 50, out total)
@@ -44,7 +43,6 @@ namespace MonkyAsiste.UI.Controllers
             return View();
         }
 
-        // ---------- NUEVA RESERVA ----------
         [HttpGet]
         public IActionResult Nueva()
         {
@@ -68,16 +66,12 @@ namespace MonkyAsiste.UI.Controllers
                 return View("Formulario", vm);
             }
 
-            // SignalR: AVISA A LOS DEMAS PANELES DE ASESORES Y ADMINISTRADORES
             notificador.avisar(id, "Nueva reserva", "Reserva N.º " + id + " de " + vm.PasajeroNombre + " (Pendiente).", MonkyHub.Operadores);
 
-            // SE VA AL DETALLE PARA PODER CONFIRMARLA DE INMEDIATO
             TempData["Mensaje"] = "Reserva N.º " + id + " registrada como Pendiente.";
             return RedirectToAction("Detalle", new { id = id });
         }
 
-        // ---------- LISTADO DE RESERVAS ----------
-        // GET: /Asesor/Reservas?estado=...&fecha=...&buscar=...&pagina=...
         public IActionResult Reservas(string? estado, DateTime? fecha, string? buscar, int pagina = 1)
         {
             if (estado != null && !ReservasViewModel.Estados.Contains(estado))
@@ -95,8 +89,6 @@ namespace MonkyAsiste.UI.Controllers
             return View(vm);
         }
 
-        // ---------- DETALLE ----------
-        // GET: /Asesor/Detalle/5
         [HttpGet]
         public IActionResult Detalle(int id)
         {
@@ -112,14 +104,12 @@ namespace MonkyAsiste.UI.Controllers
             vm.Historial = historialModel.listarPorReserva(r.ReservaID);
             if (r.Estado == "Asignada" && r.ConductorID > 0 && r.VehiculoID > 0)
             {
-                // DATOS COMPLETOS PARA EL WHATSAPP AL PASAJERO
                 vm.Conductor = empleadoModel.obtenerPorID(r.ConductorID);
                 vm.Vehiculo = vehiculoModel.obtenerPorID(r.VehiculoID);
             }
             if (vm.PuedeAsignar)
             {
-                // COMBOS: SE PIDEN AL SERVICIO gRPC (LIBRES PARA ESE HORARIO Y QUE CUMPLEN LA ACCESIBILIDAD)
-                // (r.ReservaID SE EXCLUYE PARA QUE UNA REASIGNACION VEA SU CONDUCTOR/VEHICULO ACTUAL)
+                // Traemos solo los conductores y vehículos libres para ese horario
                 DisponibilidadResultado disp = disponibilidadGrpc.consultar(r.FechaServicio, r.HoraServicio,
                                     r.DuracionEstimadaMin, r.UsaSillaRuedas, r.RequiereRampa,
                                     1 + r.CantAcompanantes, r.ReservaID);
@@ -133,7 +123,6 @@ namespace MonkyAsiste.UI.Controllers
             return View(vm);
         }
 
-        // ---------- EDITAR (SOLO PENDIENTES; REUTILIZA EL FORMULARIO) ----------
         [HttpGet]
         public IActionResult Editar(int id)
         {
@@ -161,7 +150,7 @@ namespace MonkyAsiste.UI.Controllers
 
             Reserva r = aEntidad(vm);
             r.ReservaID = vm.ReservaID;
-            string mensaje = reservaModel.actualizar(r);   // "" = OK; SI NO, MENSAJE DEL SP (50031, 50032...)
+            string mensaje = reservaModel.actualizar(r);
             if (mensaje != "")
             {
                 ModelState.AddModelError("", mensaje);
@@ -172,18 +161,30 @@ namespace MonkyAsiste.UI.Controllers
             return RedirectToAction("Detalle", new { id = vm.ReservaID });
         }
 
-        // ---------- CONFIRMAR ----------
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Confirmar(int id)
+        public IActionResult Confirmar(int id, int? duracionEstimadaMin)
         {
+            // Si el asesor cambió la duración, primero la guardamos
+            Reserva? r = reservaModel.obtenerPorID(id);
+            if (r != null && r.Estado == "Pendiente" && duracionEstimadaMin != null
+                && duracionEstimadaMin != r.DuracionEstimadaMin)
+            {
+                if (duracionEstimadaMin < 15 || duracionEstimadaMin > 720)
+                    return responder(id, "La duración debe estar entre 15 y 720 minutos.", "");
+
+                r.DuracionEstimadaMin = duracionEstimadaMin.Value;
+                string error = reservaModel.actualizar(r);
+                if (error != "")
+                    return responder(id, error, "");
+            }
+
             string mensaje = reservaModel.cambiarEstado(id, "Confirmada", usuarioActual(), "Reserva confirmada");
             if (mensaje == "")
                 notificador.avisar(id, "Reserva confirmada", "La reserva N.º " + id + " fue confirmada.", MonkyHub.Operadores);
             return responder(id, mensaje, "Reserva confirmada. Ya puede asignar conductor y vehículo.");
         }
 
-        // ---------- CANCELAR (EXIGE OBSERVACION) ----------
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Cancelar(int id, string? observacion)
@@ -193,7 +194,7 @@ namespace MonkyAsiste.UI.Controllers
             if (observacion.Trim().Length > 250)
                 return responder(id, "El motivo no puede pasar de 250 caracteres.", "");
 
-            Reserva? antes = reservaModel.obtenerPorID(id);   // PARA AVISAR AL CONDUCTOR QUE TENIA ASIGNADO
+            Reserva? antes = reservaModel.obtenerPorID(id);
             string mensaje = reservaModel.cambiarEstado(id, "Cancelada", usuarioActual(), observacion);
             if (mensaje == "")
             {
@@ -204,12 +205,11 @@ namespace MonkyAsiste.UI.Controllers
             return responder(id, mensaje, "Reserva cancelada.");
         }
 
-        // ---------- ASIGNAR / REASIGNAR ----------
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Asignar(int id, int conductorID, int vehiculoID)
         {
-            Reserva? antes = reservaModel.obtenerPorID(id);   // SI ES REASIGNACION, SE AVISA AL CONDUCTOR ANTERIOR
+            Reserva? antes = reservaModel.obtenerPorID(id);
             string mensaje = reservaModel.asignar(id, conductorID, vehiculoID, usuarioActual());
             if (mensaje == "")
             {
@@ -221,14 +221,11 @@ namespace MonkyAsiste.UI.Controllers
             return responder(id, mensaje, "Conductor y vehículo asignados correctamente.");
         }
 
-        // ---------- METODOS AUXILIARES ----------
-        // EL USUARIO QUE HACE EL CAMBIO SALE DE LA SESION (CLAIM NameIdentifier = UsuarioID)
         private int usuarioActual()
         {
             return int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
         }
 
-        // MENSAJE "" = TODO BIEN (VERDE); SI NO, SE MUESTRA EL ERROR (ROJO). SIEMPRE VUELVE AL DETALLE
         private IActionResult responder(int id, string mensaje, string textoOk)
         {
             if (mensaje == "")
@@ -238,7 +235,6 @@ namespace MonkyAsiste.UI.Controllers
             return RedirectToAction("Detalle", new { id = id });
         }
 
-        // REGLAS QUE NO SE PUEDEN PONER CON ATRIBUTOS (NUEVA Y EDITAR USAN LAS MISMAS)
         private void validarFormulario(ReservaFormViewModel vm)
         {
             if (!string.IsNullOrEmpty(vm.CanalSolicitud) && !ReservaFormViewModel.Canales.Contains(vm.CanalSolicitud))
@@ -277,7 +273,6 @@ namespace MonkyAsiste.UI.Controllers
             return r;
         }
 
-        // LO CONTRARIO: DE LA RESERVA GUARDADA AL FORMULARIO (PARA EDITAR)
         private ReservaFormViewModel aViewModel(Reserva r)
         {
             ReservaFormViewModel vm = new ReservaFormViewModel();

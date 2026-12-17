@@ -2,10 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MonkyAsiste.UI.Models
 {
-    // DATOS DEL FORMULARIO NUEVO / EDITAR VEHICULO
     public class VehiculoFormViewModel
     {
-        public int VehiculoID { get; set; }   // 0 = NUEVO
+        public int VehiculoID { get; set; }
 
         [Required(ErrorMessage = "La placa es obligatoria.")]
         [RegularExpression(@"^[A-Za-z0-9-]{6,10}$", ErrorMessage = "Placa no válida (6 a 10 letras, números o guion).")]

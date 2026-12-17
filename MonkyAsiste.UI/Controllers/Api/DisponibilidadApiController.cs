@@ -5,7 +5,6 @@ using MonkyAsiste.UI.Models;
 
 namespace MonkyAsiste.UI.Controllers.Api
 {
-    // CONSULTA DE DISPONIBILIDAD: /monky/api/disponibilidad
     [ApiController]
     [Route("monky/api/disponibilidad")]
     [Authorize(Roles = "Asesor,Administrador")]
@@ -19,7 +18,6 @@ namespace MonkyAsiste.UI.Controllers.Api
             this.vehiculoModel = vehiculoModel;
         }
 
-        // GET /monky/api/disponibilidad?fecha=2026-12-20&hora=09:00&duracionMin=120&silla=true&rampa=true&pasajeros=2
         [HttpGet]
         public IActionResult consultar(DateTime? fecha, string? hora, int duracionMin = 120,
                                        bool silla = false, bool rampa = false, int pasajeros = 1)

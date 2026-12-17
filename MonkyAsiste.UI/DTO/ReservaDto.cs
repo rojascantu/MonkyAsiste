@@ -2,7 +2,6 @@ using MonkyAsiste.Domain.Entities;
 
 namespace MonkyAsiste.UI.DTO
 {
-    // RESPUESTA DE GET /reservas/{id} Y DE POST / PUT (TODOS LOS DATOS)
     public class ReservaDto
     {
         public int ReservaID { get; set; }
@@ -10,8 +9,8 @@ namespace MonkyAsiste.UI.DTO
         public string PasajeroTelefono { get; set; } = "";
         public string CanalSolicitud { get; set; } = "";
         public string TipoServicio { get; set; } = "";
-        public string Fecha { get; set; } = "";            // aaaa-mm-dd
-        public string Hora { get; set; } = "";             // HH:mm
+        public string Fecha { get; set; } = "";
+        public string Hora { get; set; } = "";
         public int DuracionEstimadaMin { get; set; }
         public string Origen { get; set; } = "";
         public string Destino { get; set; } = "";
@@ -24,13 +23,12 @@ namespace MonkyAsiste.UI.DTO
         public int CantAcompanantes { get; set; }
         public string Observaciones { get; set; } = "";
         public string Asesor { get; set; } = "";
-        public int? ConductorID { get; set; }              // null = SIN ASIGNAR
+        public int? ConductorID { get; set; }
         public string Conductor { get; set; } = "";
         public int? VehiculoID { get; set; }
         public string VehiculoPlaca { get; set; } = "";
         public string Estado { get; set; } = "";
 
-        // CONVIERTE LA ENTIDAD EN DTO (LA API NUNCA DEVUELVE LA ENTIDAD DIRECTAMENTE)
         public static ReservaDto desde(Reserva r)
         {
             ReservaDto d = new ReservaDto();
@@ -62,7 +60,6 @@ namespace MonkyAsiste.UI.DTO
         }
     }
 
-    // RESPUESTA DE GET /reservas (LISTADO: SOLO LO NECESARIO)
     public class ReservaResumenDto
     {
         public int ReservaID { get; set; }

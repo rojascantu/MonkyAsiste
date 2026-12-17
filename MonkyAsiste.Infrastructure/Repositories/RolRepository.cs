@@ -23,7 +23,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 command.CommandType = CommandType.StoredProcedure;
                 using (SqlDataReader dr = command.ExecuteReader())
                 {
-                    while (dr.Read()) // LEE FILA POR FILA Y CONVIERTE A C#
+                    while (dr.Read())
                     {
                         Rol rol = new Rol();
                         rol.RolID = dr.GetInt32(0);

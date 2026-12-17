@@ -1,4 +1,4 @@
-// CHAT INTERNO ASESOR <-> CONDUCTOR (USA LA CONEXION DE tiempo-real.js)
+// Chat de una reserva entre asesor y conductor
 document.addEventListener("DOMContentLoaded", function () {
     var caja = document.getElementById("chat");
     if (!caja || !window.monkyListo) { return; }
@@ -16,7 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
         var d = document.createElement("div");
         d.className = "msg" + (String(m.empleadoID) === yo ? " msg-propio" : "");
         var a = document.createElement("small");
-        a.textContent = m.autor + " (" + m.rol + ") · " + m.hora;   // textContent: EVITA INYECTAR HTML
+        a.textContent = m.autor + " (" + m.rol + ") · " + m.hora;
         var t = document.createElement("span");
         t.textContent = m.texto;
         d.appendChild(a);

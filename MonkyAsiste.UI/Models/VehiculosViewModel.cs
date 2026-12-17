@@ -2,10 +2,8 @@ using MonkyAsiste.Domain.Entities;
 
 namespace MonkyAsiste.UI.Models
 {
-    // DATOS QUE LA VISTA "VEHICULOS" NECESITA (LISTA + FILTROS + PAGINACION)
     public class VehiculosViewModel
     {
-        // ESTADOS QUE EXISTEN EN LA BD (PARA EL FILTRO)
         public static readonly string[] Estados = { "Disponible", "En servicio", "En mantenimiento", "Inactivo" };
 
         public List<Vehiculo> Vehiculos { get; set; } = new List<Vehiculo>();

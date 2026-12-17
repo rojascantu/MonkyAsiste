@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace MonkyAsiste.UI.Hubs
 {
-    // REVISA CADA 10 SEGUNDOS Y CIERRA LOS CHATS SIN ACTIVIDAD
+    // Cierra solo los chats que se quedaron sin actividad
     public class ChatWebCierre : BackgroundService
     {
         private readonly IHubContext<ChatWebHub> hub;

@@ -4,10 +4,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MonkyAsiste.UI.Models
 {
-    // DATOS DEL FORMULARIO NUEVO / EDITAR EMPLEADO (CON SUS VALIDACIONES)
     public class EmpleadoFormViewModel
     {
-        public int EmpleadoID { get; set; }   // 0 = NUEVO
+        public int EmpleadoID { get; set; }
 
         [Required(ErrorMessage = "Los nombres son obligatorios.")]
         [StringLength(80)]
@@ -33,11 +32,11 @@ namespace MonkyAsiste.UI.Models
         [Range(1, int.MaxValue, ErrorMessage = "Seleccione un rol.")]
         public int RolID { get; set; }
 
-        public string? Licencia { get; set; }   // SOLO CONDUCTORES
-        public string? Clave { get; set; }      // SOLO AL REGISTRAR
+        public string? Licencia { get; set; }
+        public string? Clave { get; set; }
 
         [ValidateNever]
-        public List<Rol> Roles { get; set; } = new List<Rol>();   // PARA EL COMBO
+        public List<Rol> Roles { get; set; } = new List<Rol>();
 
         public bool EsNuevo => EmpleadoID == 0;
     }

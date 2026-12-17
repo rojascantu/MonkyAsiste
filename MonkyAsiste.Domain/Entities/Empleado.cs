@@ -10,11 +10,10 @@ namespace MonkyAsiste.Domain.Entities
         public string Telefono { get; set; } = "";
         public string Foto { get; set; } = "";
         public int RolID { get; set; }
-        public string RolNombre { get; set; } = "";   // VIENE DEL JOIN CON ROL
-        public string Licencia { get; set; } = "";    // SOLO CONDUCTORES
-        public string Estado { get; set; } = "";      // Activo / Inactivo
+        public string RolNombre { get; set; } = "";
+        public string Licencia { get; set; } = "";
+        public string Estado { get; set; } = "";
 
-        // PROPIEDAD CALCULADA PARA MOSTRAR EN LAS TABLAS
         public string NombreCompleto => Apellidos + ", " + Nombres;
     }
 }

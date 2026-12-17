@@ -1,28 +1,7 @@
-MonkyAsiste - Paso 13 (Azure)
+MonkyAsiste
 
-1) Base de datos: Database/MonkyAsiste.sql (ejecutar una vez).
-2) Abre MonkyAsiste.sln, revisa "MiConexion" en MonkyAsiste.UI/appsettings.json y ejecuta (F5).
-3) Cuentas de prueba (clave de todas: Monky2026*):
-   admin@monkyasiste.pe | asesor@monkyasiste.pe | bohorquez@monkyasiste.pe | rojas@monkyasiste.pe
+Cuentas de prueba: admin@monkyasiste.pe | asesor@monkyasiste.pe | bohorquez@monkyasiste.pe | rojas@monkyasiste.pe
 
-Paso 3: no hay cambios en la BD. Entra como admin y abre "Personal" en el menu lateral.
+clave de todas: Monky2026*
 
-Paso 4: no hay cambios en la BD. Personal > "+ Nuevo empleado" / Editar / Desactivar.
 
-Paso 5: no hay cambios en la BD. Menu lateral > Vehiculos (solo Administrador).
-
-Paso 6: no hay cambios en la BD. Entra como asesor: "Nueva reserva" y "Reservas".
-
-Paso 7: no hay cambios en la BD. Asesor > Reservas > "Ver": editar (solo Pendiente), confirmar, asignar/reasignar y cancelar con motivo.
-
-Paso 8: no hay cambios en la BD. Conductor: Inicio (contadores), Mis servicios, Ver servicio > Iniciar / Finalizar.
-
-Paso 9: no hay cambios en la BD. Administrador: Inicio (contadores), Reservas (consulta), Historial. El Detalle del asesor ahora muestra el historial.
-
-Paso 10: no hay cambios en la BD. Web API en /monky/api/... Cliente de prueba: http://localhost:5180/cliente/index.html (inicie sesion como asesor antes). Pruebas: MonkyAsiste.UI/MonkyAsiste.http.
-
-Paso 11: no hay cambios en la BD. Servicio gRPC de disponibilidad (Protos/disponibilidad.proto, GrpcServicios/). Asesor > Reservas > Ver (Confirmada/Asignada): los combos se llenan por gRPC. Requiere ejecutar con el perfil "https" (https://localhost:7180). Clave: appsettings.json > Grpc:ClaveApi.
-
-Paso 12: no hay cambios en la BD. SignalR: Hubs/MonkyHub.cs (/monkyHub), notificaciones en tiempo real (toast + refresco de paneles) y chat interno asesor-conductor en el Detalle (reserva Asignada o En curso). El historial del chat esta en memoria. Cliente JS: wwwroot/lib/signalr, wwwroot/js/tiempo-real.js y chat.js.
-
-Paso 13: Azure. Guia: Docs/GUIA_AZURE.md. Script para Azure SQL: Database/MonkyAsiste.sql (sin las lineas CREATE DATABASE/USE). Nuevo ajuste Grpc:Modo ("Red" = gRPC real, "Directo" = respaldo sin gRPC para hospedajes sin HTTP/2). En local deje "Red".

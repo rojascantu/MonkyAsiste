@@ -13,7 +13,6 @@ namespace MonkyAsiste.Application.Services
 
         public List<Empleado> listar(string? buscar, int? rolID, int pagina, int tamanoPagina, out int totalRegistros)
         {
-            // VALIDACIONES SENCILLAS ANTES DE LLAMAR AL REPOSITORIO
             if (pagina < 1) pagina = 1;
             if (tamanoPagina < 1) tamanoPagina = 10;
             if (string.IsNullOrWhiteSpace(buscar)) buscar = null; else buscar = buscar.Trim();
@@ -23,7 +22,7 @@ namespace MonkyAsiste.Application.Services
 
         public List<Empleado> conductoresDisponibles(DateTime fecha, TimeSpan hora, int duracionMin, int? excluirReservaID)
         {
-            if (duracionMin < 15) duracionMin = 120;   // MISMO LIMITE QUE LA BD
+            if (duracionMin < 15) duracionMin = 120;
             return empleadoRepo.conductoresDisponibles(fecha, hora, duracionMin, excluirReservaID);
         }
 
@@ -35,7 +34,7 @@ namespace MonkyAsiste.Application.Services
         public int insertar(Empleado empleado, string clave)
         {
             limpiar(empleado);
-            // LA CLAVE NUNCA SE GUARDA EN TEXTO PLANO: SE GUARDA EL HASH BCRYPT
+            // La contraseña nunca se guarda tal cual, se guarda encriptada
             string claveHash = BCrypt.Net.BCrypt.HashPassword(clave);
             return empleadoRepo.insertarConUsuario(empleado, claveHash);
         }
@@ -53,7 +52,6 @@ namespace MonkyAsiste.Application.Services
             return empleadoRepo.cambiarEstado(empleadoID, estado);
         }
 
-        // QUITA ESPACIOS SOBRANTES
         private void limpiar(Empleado e)
         {
             e.Nombres = e.Nombres.Trim();

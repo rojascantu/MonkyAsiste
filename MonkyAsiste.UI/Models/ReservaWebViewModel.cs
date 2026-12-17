@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MonkyAsiste.UI.Models
 {
-    // DATOS QUE ENVIA EL FORMULARIO PUBLICO DE LA LANDING
     public class ReservaWebViewModel
     {
         [Required(ErrorMessage = "Escriba el nombre del pasajero."), StringLength(120)]
@@ -26,10 +25,9 @@ namespace MonkyAsiste.UI.Models
         [Required(ErrorMessage = "Indique el destino."), StringLength(200)]
         public string Destino { get; set; } = "";
 
-        [StringLength(60)]
-        public string? Apoyo { get; set; }
+        [StringLength(300)]
+        public string? Indicaciones { get; set; }
 
-        // CAMPO TRAMPA: UNA PERSONA NO LO VE; SI LLEGA LLENO ES UN ROBOT
         public string? SitioWeb { get; set; }
     }
 }

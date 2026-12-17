@@ -5,6 +5,7 @@ using MonkyAsiste.UI.Models;
 
 namespace MonkyAsiste.UI.Controllers
 {
+    // Registro, edición y estado de los vehículos
     [Authorize(Roles = "Administrador")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public class VehiculoController : Controller
@@ -15,10 +16,8 @@ namespace MonkyAsiste.UI.Controllers
             this.vehiculoModel = vehiculoModel;
         }
 
-        // GET: /Vehiculo?estado=...&buscar=...&pagina=...
         public IActionResult Index(string? estado, string? buscar, int pagina = 1)
         {
-            // SI EL ESTADO NO ES UNO CONOCIDO, NO SE FILTRA
             if (estado != null && !VehiculosViewModel.Estados.Contains(estado))
                 estado = null;
 
@@ -33,7 +32,6 @@ namespace MonkyAsiste.UI.Controllers
             return View(vm);
         }
 
-        // ---------- NUEVO VEHICULO ----------
         [HttpGet]
         public IActionResult Nuevo()
         {
@@ -61,7 +59,6 @@ namespace MonkyAsiste.UI.Controllers
             return RedirectToAction("Index");
         }
 
-        // ---------- EDITAR VEHICULO ----------
         [HttpGet]
         public IActionResult Editar(int id)
         {
@@ -108,12 +105,10 @@ namespace MonkyAsiste.UI.Controllers
             return RedirectToAction("Index");
         }
 
-        // ---------- CAMBIAR ESTADO ----------
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult CambiarEstado(int id, string estado)
         {
-            // A MANO SOLO SE ELIGEN ESTOS TRES; "En servicio" LO PONDRA EL SISTEMA AL ASIGNAR RESERVAS
             if (estado != "Disponible" && estado != "En mantenimiento" && estado != "Inactivo")
             {
                 TempData["Error"] = "Estado no permitido.";

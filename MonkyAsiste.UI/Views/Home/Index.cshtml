@@ -42,7 +42,6 @@
         .hero { background: var(--claro); }
         .hero .caja { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 36px; align-items: center; padding-top: 44px; padding-bottom: 44px; }
         .hero p { margin: 16px 0 26px; max-width: 46ch; }
-        /* LA CURVA AMBAR DEL LOGO ENMARCA LA FOTO */
         .foto { width: 100%; height: auto; border-radius: 45% 12px 12px 12px; border-bottom: 10px solid var(--ambar); }
         .btn { display: inline-block; border: 0; border-radius: 30px; padding: 12px 24px; background: var(--azul); color: #fff; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
         .btn:hover { background: var(--marino); }
@@ -61,7 +60,6 @@
         footer { padding: 36px 0 100px; text-align: center; }
         footer img { width: min(320px, 90%); height: auto; }
         @@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-        /* CELULAR: MENU HAMBURGUESA Y TEXTO DEL HERO CENTRADO */
         @@media (max-width: 700px) {
             header .caja { flex-wrap: wrap; }
             header img { height: 52px; }
@@ -142,7 +140,7 @@
                 <label>Hora <input name="Hora" type="time" required /></label>
                 <label>Origen <input name="Origen" required maxlength="200" /></label>
                 <label>Destino <input name="Destino" required maxlength="200" /></label>
-                <label>Apoyo que necesita <input name="Apoyo" placeholder="Ej. silla de ruedas" maxlength="60" /></label>
+                <label>Indicaciones del viaje o referencias <input name="Indicaciones" placeholder="Ej. uso silla de ruedas, puerta azul frente al parque" maxlength="300" /></label>
                 <input name="SitioWeb" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px" />
                 <button class="btn" type="submit">Registrar solicitud</button>
             </form>
@@ -188,7 +186,6 @@
     </script>
     <partial name="_ChatVisitante" />
     <script>
-        // MENU HAMBURGUESA (CELULAR): ABRE/CIERRA Y SE CIERRA AL ELEGIR UNA OPCION
         (function () {
             var btn = document.getElementById('menuBtn'), nav = document.getElementById('menuNav');
             btn.onclick = function () { btn.setAttribute('aria-expanded', nav.classList.toggle('abierto')); };

@@ -7,6 +7,7 @@ using System.Security.Claims;
 
 namespace MonkyAsiste.UI.Controllers
 {
+    // El conductor solo ve sus propios servicios; aquí los inicia y finaliza
     [Authorize(Roles = "Conductor")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public class ConductorController : Controller
@@ -21,19 +22,16 @@ namespace MonkyAsiste.UI.Controllers
             this.reservaModel = reservaModel;
         }
 
-        // ---------- INICIO: CONTADORES ----------
         public IActionResult Index()
         {
-            // SOLO SUS SERVICIOS: EL CONDUCTOR SALE DE LA SESION, NUNCA DE LA URL
             Dictionary<string, int> totales = reservaModel.resumen(empleadoActual());
             ViewBag.PorRealizar = totales.GetValueOrDefault("Asignada");
             ViewBag.EnCurso = totales.GetValueOrDefault("En curso");
             ViewBag.Finalizados = totales.GetValueOrDefault("Finalizada");
-            ViewBag.Perfil = perfilModel.obtener(empleadoActual());   // AVISO SI EL PERFIL ESTA INCOMPLETO
+            ViewBag.Perfil = perfilModel.obtener(empleadoActual());
             return View();
         }
 
-        // ---------- MI PERFIL ----------
         [HttpGet]
         public IActionResult Perfil()
         {
@@ -44,7 +42,7 @@ namespace MonkyAsiste.UI.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Perfil(PerfilConductorFormViewModel vm, IFormFile? foto)
         {
-            int id = empleadoActual();   // SIEMPRE EL DE LA SESION, NUNCA EL DEL FORMULARIO
+            int id = empleadoActual();
             string error = perfilModel.guardar(vm.aPerfil(id));
             if (error == "" && foto != null && foto.Length > 0)
             {
@@ -73,8 +71,6 @@ namespace MonkyAsiste.UI.Controllers
             return RedirectToAction("Perfil");
         }
 
-        // ---------- MIS SERVICIOS ----------
-        // GET: /Conductor/Servicios?estado=...&fecha=...&pagina=...
         public IActionResult Servicios(string? estado, DateTime? fecha, int pagina = 1)
         {
             if (estado != null && !ReservasViewModel.Estados.Contains(estado))
@@ -91,7 +87,6 @@ namespace MonkyAsiste.UI.Controllers
             return View(vm);
         }
 
-        // ---------- DETALLE (SOLO SI EL SERVICIO ES SUYO) ----------
         [HttpGet]
         public IActionResult Detalle(int id)
         {
@@ -104,7 +99,6 @@ namespace MonkyAsiste.UI.Controllers
             return View(r);
         }
 
-        // ---------- INICIAR / FINALIZAR ----------
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult Iniciar(int id)
@@ -119,7 +113,6 @@ namespace MonkyAsiste.UI.Controllers
             return cambiar(id, "Finalizada", "Servicio finalizado por el conductor", "Servicio finalizado. ¡Gracias!");
         }
 
-        // ---------- METODOS AUXILIARES ----------
         private IActionResult cambiar(int id, string nuevoEstado, string observacion, string textoOk)
         {
             if (obtenerPropia(id) == null)
@@ -128,12 +121,10 @@ namespace MonkyAsiste.UI.Controllers
                 return RedirectToAction("Servicios");
             }
 
-            // EL SP VALIDA SI EL CAMBIO ES PERMITIDO (Asignada -> En curso -> Finalizada) Y GUARDA EL HISTORIAL
             string mensaje = reservaModel.cambiarEstado(id, nuevoEstado, usuarioActual(), observacion);
             if (mensaje == "")
             {
                 TempData["Mensaje"] = textoOk;
-                // SignalR: LOS PANELES DEL ASESOR Y DEL ADMINISTRADOR SE ACTUALIZAN SOLOS
                 notificador.avisar(id, "Servicio " + nuevoEstado.ToLower(), "El servicio N.º " + id + " pasó a «" + nuevoEstado + "».", MonkyHub.Operadores);
             }
             else
@@ -141,7 +132,6 @@ namespace MonkyAsiste.UI.Controllers
             return RedirectToAction("Detalle", new { id = id });
         }
 
-        // DEVUELVE LA RESERVA SOLO SI EXISTE Y TIENE ASIGNADO A ESTE CONDUCTOR (NULL EN OTRO CASO)
         private Reserva? obtenerPropia(int id)
         {
             Reserva? r = reservaModel.obtenerPorID(id);

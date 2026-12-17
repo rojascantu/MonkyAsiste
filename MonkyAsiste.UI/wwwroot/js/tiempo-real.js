@@ -1,9 +1,8 @@
-// CONEXION SignalR COMPARTIDA POR TODAS LAS PAGINAS (SE CARGA DESDE _Layout)
 (function () {
-    if (typeof signalR === "undefined") { return; }   // NO CARGO signalr.min.js
+    if (typeof signalR === "undefined") { return; }
 
+    // Conexión en tiempo real para avisos y notificaciones
     var conexion = new signalR.HubConnectionBuilder()
-        // WEBSOCKETS DIRECTO: SALTA LA NEGOCIACION (UNA IDA Y VUELTA MENOS). EN AZURE, WEB SOCKETS DEBE ESTAR ACTIVADO
         .withUrl("/monkyHub", { skipNegotiation: true, transport: signalR.HttpTransportType.WebSockets })
         .withAutomaticReconnect()
         .build();
@@ -16,7 +15,6 @@
         punto.title = conectado ? "Conectado en tiempo real" : "Sin conexión en tiempo real" + (detalle ? ": " + detalle : "");
     }
 
-    // TARJETA EMERGENTE (TOAST)
     function mostrarToast(n) {
         var caja = document.getElementById("toast-caja");
         if (!caja) { return; }
@@ -32,11 +30,10 @@
         setTimeout(function () { t.remove(); }, 6000);
     }
 
-    // VUELVE A PEDIR LA PAGINA ACTUAL Y CAMBIA SOLO LA ZONA data-tiempo-real (SIN RECARGAR TODO)
     function refrescar(reservaID) {
         var zona = document.querySelector("[data-tiempo-real]");
         if (!zona) { return; }
-        var propia = zona.getAttribute("data-reserva");   // EN UN DETALLE SOLO SE REFRESCA SU RESERVA
+        var propia = zona.getAttribute("data-reserva");
         if (propia && parseInt(propia) !== reservaID) { return; }
         fetch(location.href, { credentials: "same-origin" })
             .then(function (r) { return r.text(); })
@@ -48,12 +45,11 @@
             .catch(function () { });
     }
 
-    // ---------- NOTIFICACIONES PERSISTENTES: PUNTOS DEL MENU, CAMPANA Y AVISOS DEL NAVEGADOR ----------
     var usuario = document.body.getAttribute("data-usuario") || "";
     var CLAVE = "monky-notif-" + usuario;
     var tituloBase = document.title;
-    var lista = [];            // ULTIMAS NOTIFICACIONES (SE GUARDAN EN EL NAVEGADOR, POR USUARIO)
-    var totalPendientes = 0;   // SUMA DE LOS PUNTOS DEL MENU
+    var lista = [];
+    var totalPendientes = 0;
 
     try { lista = JSON.parse(localStorage.getItem(CLAVE) || "[]"); } catch (e) { lista = []; }
     function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(lista.slice(0, 30))); } catch (e) { } }
@@ -95,7 +91,6 @@
         });
     }
 
-    // A DONDE LLEVA CADA NOTIFICACION SEGUN EL ROL
     function destino(n) {
         var rol = (document.querySelector(".rol") || {}).textContent || "";
         if (n.tipo === "chat" && n.reservaID === -1) { return "/ChatWeb"; }
@@ -112,13 +107,11 @@
         guardar();
         pintarCampana();
         actualizarTitulo();
-        // SI NO ESTA MIRANDO LA PESTAÑA, AVISO DEL NAVEGADOR (SOLO SI EL USUARIO LO ACTIVO)
         if (document.hidden && "Notification" in window && Notification.permission === "granted") {
             try { new Notification(n.titulo, { body: n.texto, tag: "monky-" + (n.reservaID || 0) }); } catch (e) { }
         }
     }
 
-    // PUNTOS DEL MENU: PENDIENTES REALES (RESERVAS POR CONFIRMAR, CHATS SIN RESPONDER, SERVICIOS NUEVOS)
     var espera = null;
     function pedirResumen() {
         clearTimeout(espera);
@@ -138,7 +131,6 @@
         }, 300);
     }
 
-    // CAMPANA
     var campana = document.getElementById("campana"), panel = document.getElementById("campana-panel");
     if (campana && panel) {
         var avisos = document.getElementById("campana-avisos");
@@ -151,7 +143,7 @@
             panel.hidden = !panel.hidden;
             if (!panel.hidden) {
                 pintarCampana();
-                lista.forEach(function (n) { n.leida = true; });   // AL ABRIR, SE MARCAN COMO LEIDAS (QUEDAN RESALTADAS HASTA CERRAR)
+                lista.forEach(function (n) { n.leida = true; });
                 guardar();
                 setTimeout(function () { ponerPunto(document.getElementById("campana-n"), 0); actualizarTitulo(); }, 0);
             }
@@ -160,7 +152,7 @@
         document.addEventListener("click", function (e) { if (!panel.contains(e.target)) { panel.hidden = true; } });
     }
     pintarCampana();
-    window.addEventListener("storage", function (e) {   // OTRA PESTAÑA DEL MISMO USUARIO
+    window.addEventListener("storage", function (e) {
         if (e.key === CLAVE) { try { lista = JSON.parse(e.newValue || "[]"); } catch (x) { lista = []; } pintarCampana(); actualizarTitulo(); }
     });
     window.addEventListener("focus", pedirResumen);
@@ -169,7 +161,6 @@
 
     conexion.on("notificacion", function (n) {
         if (n.tipo === "chat") {
-            // SI TIENE ESE CHAT ABIERTO, NO HACE FALTA EL AVISO
             if (window.chatReservaID !== n.reservaID) { mostrarToast(n); registrar(n); }
             pedirResumen();
             return;
@@ -184,10 +175,9 @@
     conexion.onreconnected(function () { indicador(true); pedirResumen(); });
     conexion.onclose(function (e) { indicador(false, e && e.message); });
 
-    // LAS PAGINAS (EJ. EL CHAT) ESPERAN ESTA PROMESA PARA USAR LA CONEXION
     window.monkyListo = conexion.start().then(function () { indicador(true); });
     window.monkyListo.catch(function (e) {
-        console.error("SignalR /monkyHub:", e);   // PARA DIAGNOSTICAR: F12 > Consola
+        console.error("SignalR /monkyHub:", e);
         indicador(false, e && e.message);
     });
 })();

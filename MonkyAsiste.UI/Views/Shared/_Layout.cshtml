@@ -1,5 +1,4 @@
 @{
-    // DATOS PARA EL MENU: ROL Y PAGINA ACTUAL
     string rol = User.FindFirst(ClaimTypes.Role)?.Value ?? "";
     string controlador = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     string accion = ViewContext.RouteData.Values["action"]?.ToString() ?? "";

@@ -1,6 +1,6 @@
 namespace MonkyAsiste.UI.Models
 {
-    // HORA DE LIMA (UTC-5, SIN HORARIO DE VERANO), SIN IMPORTAR DONDE ESTE EL SERVIDOR (AZURE USA UTC)
+    // Usamos la hora de Lima aunque el servidor esté en otro país
     public static class HoraLima
     {
         public static DateTime Ahora => DateTime.UtcNow.AddHours(-5);

@@ -5,7 +5,6 @@ input, select, textarea, button { font-family: inherit; }
 img { max-width: 100%; }
 html, body { overflow-x: hidden; }
 
-/* Barra superior */
 .barra { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
          background: #fff; color: var(--marino); padding: 6px 24px; border-bottom: 4px solid var(--ambar); }
 .marca { display: block; line-height: 0; }
@@ -18,7 +17,6 @@ html, body { overflow-x: hidden; }
              border-radius: 6px; cursor: pointer; font-weight: 700; }
 .btn-salir:hover { background: var(--claro); }
 
-/* Menu lateral */
 .barra-izq { display: flex; align-items: center; gap: 12px; }
 .btn-menu { display: none; background: transparent; color: var(--marino); border: 1px solid var(--marino); border-radius: 6px;
             font-size: 20px; line-height: 1; padding: 4px 10px; cursor: pointer; }
@@ -29,12 +27,10 @@ html, body { overflow-x: hidden; }
 .menu-lateral a.activo { background: var(--claro); color: var(--marino); font-weight: 800; border-left: 4px solid var(--ambar); padding-left: 20px; }
 .menu-lateral .pronto { color: #9aa8b5; cursor: default; }
 
-/* Contenido */
 .contenido { flex: 1; min-width: 0; margin: 24px; }
 .tarjeta { background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
 .detalle { color: #5b6b7b; font-size: 13px; }
 
-/* Login */
 .fondo-login { display: flex; justify-content: center; align-items: center; min-height: 100vh;
                background: linear-gradient(135deg, var(--marino), var(--azul)); }
 .login-caja { background: #fff; width: 100%; max-width: 380px; margin: 16px; padding: 32px; border-radius: 12px;
@@ -51,7 +47,6 @@ html, body { overflow-x: hidden; }
 .alerta-error { background: #fdecea; color: #b3261e; border: 1px solid #f5c2be; padding: 10px;
                 border-radius: 6px; margin-bottom: 8px; font-size: 14px; }
 
-/* Tablas y filtros */
 .filtros { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 16px; }
 .filtros input, .filtros select { padding: 9px; border: 1px solid #c5d0db; border-radius: 6px; font-size: 15px; }
 .filtros input[type=text] { flex: 1; min-width: 180px; }
@@ -73,7 +68,6 @@ html, body { overflow-x: hidden; }
 .paginacion .botones { display: flex; gap: 8px; }
 .btn-off { opacity: .4; pointer-events: none; }
 
-/* Celular: el menu se oculta y se abre con el boton */
 @media (max-width: 768px) {
     .btn-menu { display: inline-block; }
     .nombre-usuario { display: none; }
@@ -87,7 +81,6 @@ html, body { overflow-x: hidden; }
     .rol { display: none; }
 }
 
-/* Paso 4: formularios, acciones y mensajes */
 .encabezado { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .encabezado h2 { margin: 0; }
 .alerta-ok { background: #e4f6ec; color: #1b6b3a; border: 1px solid #b9e3c9; padding: 10px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
@@ -103,7 +96,6 @@ html, body { overflow-x: hidden; }
 .error-campo { color: #b3261e; font-size: 13px; }
 @media (max-width: 768px) { .form-grid { grid-template-columns: 1fr; } }
 
-/* Paso 5: vehiculos */
 .etiqueta-azul { background: var(--claro); color: var(--marino); margin: 1px 2px 1px 0; }
 .etiqueta-ama { background: #fdf0c9; color: #8a6100; }
 .estado-form { display: flex; gap: 6px; align-items: center; margin: 0; }
@@ -113,14 +105,12 @@ html, body { overflow-x: hidden; }
 .checks label { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .checks input { width: 18px; height: 18px; }
 
-/* Paso 6: reservas */
 .etiqueta-mor { background: #e8e0f5; color: #4b2f8a; }
 .etiqueta-cur { background: #dbe7ff; color: #1647b3; }
 .etiqueta-roj { background: #fdecea; color: #b3261e; }
 .campo.ancho { grid-column: 1 / -1; }
 .campo textarea { width: 100%; padding: 10px; border: 1px solid #c5d0db; border-radius: 6px; font-size: 16px; font-family: inherit; }
 
-/* Paso 7: detalle de la reserva */
 .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; margin: 8px 0 4px; }
 .dato span { display: block; color: #5b6b7b; font-size: 12px; text-transform: uppercase; letter-spacing: .3px; }
 .dato strong { font-weight: 600; }
@@ -132,7 +122,6 @@ html, body { overflow-x: hidden; }
 .bloque .campo { margin-bottom: 10px; }
 .aviso { background: #fdf0c9; color: #8a6100; border: 1px solid #f0dd9e; padding: 10px; border-radius: 6px; font-size: 14px; }
 
-/* Paso 8: panel del conductor (pensado para celular) */
 .contadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
 .contador { background: var(--claro); border: 1px solid #dde5ec; border-radius: 10px; padding: 14px; text-align: center; }
 .contador strong { display: block; font-size: 30px; color: var(--marino); }
@@ -144,7 +133,6 @@ html, body { overflow-x: hidden; }
 .btn-ok { background: #1b6b3a; }
 .btn-ok:hover { background: #14532d; }
 
-/* ---- TIEMPO REAL (SignalR): INDICADOR, AVISOS Y CHAT ---- */
 .vivo { font-size: 18px; cursor: default; }
 .vivo-si { color: #1e9e55; }   /* VERDE OSCURO: SE VE SOBRE LA BARRA BLANCA */
 .vivo-no { color: #d93025; }
@@ -160,7 +148,6 @@ html, body { overflow-x: hidden; }
 .chat-envio { display: flex; gap: 8px; margin-top: 8px; }
 .chat-envio input { flex: 1; padding: 10px; border: 1px solid #c5d0db; border-radius: 6px; font-size: 16px; }
 
-/* ---- PUNTOS DE NOTIFICACION, CAMPANA Y AVISOS ---- */
 .punto { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 8px; border-radius: 10px; background: #d93025; color: #fff;
          font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; vertical-align: middle; }
 .punto[hidden] { display: none; }
@@ -183,7 +170,6 @@ html, body { overflow-x: hidden; }
 .campana-item small { color: #5b6b7b; font-size: 12px; }
 @media (max-width: 768px) { .campana-panel { position: fixed; top: 64px; right: 12px; left: 12px; width: auto; max-width: none; } }
 
-/* ---- DURACION ESTIMADA CON MAPA ---- */
 .ruta-fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .ruta-fila input { width: 140px; }
 .ruta-fila input[readonly] { background: var(--claro); }
@@ -191,7 +177,6 @@ html, body { overflow-x: hidden; }
 .check-inline input { width: auto; }
 #rutaCaja small { display: block; margin-top: 6px; }
 
-/* ---- PERFIL DEL CONDUCTOR ---- */
 .alerta-aviso { background: #FFF6D6; border: 1px solid var(--ambar); border-left: 6px solid var(--ambar); color: var(--texto); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
 .alerta-aviso .btn { margin-top: 8px; display: inline-block; }
 .perfil-foto { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }

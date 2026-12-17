@@ -81,7 +81,6 @@
     </form>
 </div>
 <script>
-    // REDUCE LA FOTO (MAX. 600 PX, JPG) ANTES DE ENVIARLA Y MUESTRA LA VISTA PREVIA
     (function () {
         var input = document.getElementById('foto'), vista = document.getElementById('fotoVista'), vacia = document.getElementById('fotoVacia');
         input.addEventListener('change', async function () {
@@ -99,7 +98,7 @@
                 input.files = dt.files;
                 vista.src = URL.createObjectURL(blob);
             } catch (e) {
-                vista.src = URL.createObjectURL(f);   // SI EL NAVEGADOR NO PUEDE REDUCIRLA, SE ENVIA TAL CUAL (MAX. 1.5 MB)
+                vista.src = URL.createObjectURL(f);
             }
             vista.hidden = false;
             if (vacia) { vacia.hidden = true; }

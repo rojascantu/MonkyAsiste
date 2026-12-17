@@ -7,7 +7,7 @@ using MonkyAsiste.UI.Models;
 
 namespace MonkyAsiste.UI.Controllers
 {
-    // PAGINA PUBLICA: EL PASAJERO CONSULTA SU RESERVA SIN CREAR CUENTA (N.º DE RESERVA + TELEFONO)
+    // Página pública: el pasajero ve su reserva con el número y su teléfono
     [AllowAnonymous]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public class ConsultaController : Controller
@@ -28,7 +28,6 @@ namespace MonkyAsiste.UI.Controllers
             this.historialModel = historialModel;
         }
 
-        // GET: /Consulta   (VACIO = FORMULARIO)   o   /Consulta?reserva=5&tel=999999999   (EL LINK DEL WHATSAPP)
         [HttpGet]
         [EnableRateLimiting("consultaWeb")]
         public IActionResult Index(int? reserva, string? tel)
@@ -37,7 +36,7 @@ namespace MonkyAsiste.UI.Controllers
             ConsultaViewModel vm = new ConsultaViewModel { ReservaID = reserva, Telefono = tel ?? "" };
 
             if (reserva == null && string.IsNullOrWhiteSpace(tel))
-                return View(vm);                      // PRIMERA VEZ: SOLO EL FORMULARIO
+                return View(vm);
 
             vm.Buscado = true;
             string tel9 = ultimos9(tel);
@@ -47,7 +46,6 @@ namespace MonkyAsiste.UI.Controllers
                 return View(vm);
             }
 
-            // EL MENSAJE ES EL MISMO SI NO EXISTE O SI EL TELEFONO NO COINCIDE (NO SE REVELA CUAL ES)
             Reserva? r = reservaModel.obtenerPorID(reserva.Value);
             if (r == null || ultimos9(r.PasajeroTelefono) != tel9)
             {
@@ -62,7 +60,6 @@ namespace MonkyAsiste.UI.Controllers
             return View(vm);
         }
 
-        // POST: /Consulta/Confirmar   (SE VUELVE A VALIDAR EL TELEFONO: NO BASTA CON EL N.º DE RESERVA)
         [HttpPost]
         [ValidateAntiForgeryToken]
         [EnableRateLimiting("consultaWeb")]
@@ -79,7 +76,6 @@ namespace MonkyAsiste.UI.Controllers
             return RedirectToAction("Index", new { reserva, tel });
         }
 
-        // SOLO LOS ULTIMOS 9 DIGITOS (ASI "+51 999 999 999" Y "999-999-999" SON IGUALES). "" SI NO HAY 9
         private static string ultimos9(string? telefono)
         {
             string digitos = new string((telefono ?? "").Where(char.IsDigit).ToArray());

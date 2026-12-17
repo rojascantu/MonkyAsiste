@@ -7,7 +7,6 @@
     #chat :disabled { opacity: .55; cursor: default; }
     .chatBotones { z-index: 1000; }
     #panelBot, #chat { z-index: 1100; }
-    /* CELULAR: LOS BOTONES EN COLUMNA NO DEBEN CUBRIR EL BOTON DE WHATSAPP (DERECHA) */
     @@media (max-width: 700px) {
         .chatBotones { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; pointer-events: none; }
         .chatBotones .btn { pointer-events: auto; padding: 10px 16px; font-size: 15px; }
@@ -39,7 +38,6 @@
         var inicio = null, fin = 0, abierto = false;
         var nombre = $('chatNombre').querySelector('input'), texto = $('chatEnvio').querySelector('input');
 
-        // estado: 'nuevo', 'abierto' o 'cerrado'
         function estado(e, segundos) {
             abierto = e === 'abierto';
             fin = Date.now() + (segundos || 600) * 1000;
@@ -92,7 +90,6 @@
         hub.on('mensaje', function (id, m) { pintar(m); fin = Date.now() + 600000; });
         hub.on('cerrado', function () { estado('cerrado'); });
         hub.onreconnected(reanudar);
-        // CADA BOTON ABRE SU PANEL; AL ABRIR UNO SE CIERRA EL OTRO
         $('abrirBot').onclick = function () { $('chat').hidden = true; $('panelBot').hidden = !$('panelBot').hidden; };
         $('abrirChat').onclick = function () {
             $('panelBot').hidden = true;
@@ -114,7 +111,6 @@
             if (!abierto || !texto.value.trim()) return;
             ejecutar(async function () { await hub.invoke('Enviar', texto.value); texto.value = ''; });
         };
-        // SE CONECTA AL CARGAR LA PAGINA: CUANDO EL VISITANTE ABRE EL CHAT, LA CONEXION YA ESTA LISTA
         window.addEventListener('load', function () { conectar().catch(function () { }); });
         $('chatCerrar').onclick = function () { ejecutar(function () { return hub.invoke('Cerrar'); }); };
         $('chatNuevo').onclick = limpiar;

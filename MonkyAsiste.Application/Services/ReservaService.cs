@@ -3,6 +3,7 @@ using MonkyAsiste.Domain.Interfaces;
 
 namespace MonkyAsiste.Application.Services
 {
+    // Revisa los datos de la reserva antes de mandarlos a la base
     public class ReservaService : IReservaService
     {
         private readonly IReserva reservaRepo;
@@ -41,12 +42,10 @@ namespace MonkyAsiste.Application.Services
 
         public string cambiarEstado(int reservaID, string nuevoEstado, int usuarioID, string? observacion)
         {
-            // SOLO SE ACEPTAN LOS ESTADOS QUE EXISTEN EN LA BD (EL SP VALIDA SI EL CAMBIO ES PERMITIDO)
             string[] estados = { "Pendiente", "Confirmada", "Asignada", "En curso", "Finalizada", "Cancelada" };
             if (!estados.Contains(nuevoEstado))
                 return "Estado no válido.";
 
-            // LA OBSERVACION VACIA SE GUARDA COMO NULL
             if (string.IsNullOrWhiteSpace(observacion)) observacion = null; else observacion = observacion.Trim();
             return reservaRepo.cambiarEstado(reservaID, nuevoEstado, usuarioID, observacion);
         }
@@ -63,7 +62,6 @@ namespace MonkyAsiste.Application.Services
             return reservaRepo.resumen(conductorID);
         }
 
-        // QUITA ESPACIOS SOBRANTES
         private void limpiar(Reserva reserva)
         {
             reserva.PasajeroNombre = reserva.PasajeroNombre.Trim();

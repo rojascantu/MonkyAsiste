@@ -14,9 +14,6 @@ namespace MonkyAsiste.Infrastructure.Repositories
             this.context = context;
         }
 
-        // CONVIERTE LA FILA ACTUAL DEL READER EN UN EMPLEADO
-        // ORDEN: 0 EmpleadoID, 1 Nombres, 2 Apellidos, 3 DNI, 4 Correo, 5 Telefono, 6 Foto,
-        //        7 RolID, 8 RolNombre, 9 Licencia, 10 Estado
         private Empleado leerEmpleado(SqlDataReader dr)
         {
             Empleado e = new Empleado();
@@ -48,7 +45,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 using (SqlDataReader dr = command.ExecuteReader())
                 {
                     while (dr.Read())
-                        conductores.Add(leerEmpleado(dr));   // MISMAS COLUMNAS QUE SP_Empleado_Listar (0 A 10)
+                        conductores.Add(leerEmpleado(dr));
                 }
             }
             return conductores;
@@ -62,7 +59,6 @@ namespace MonkyAsiste.Infrastructure.Repositories
             using (SqlCommand command = new SqlCommand("SP_Empleado_Listar", con))
             {
                 command.CommandType = CommandType.StoredProcedure;
-                // SI NO HAY FILTRO SE ENVIA NULL A LA BD
                 command.Parameters.AddWithValue("@Buscar", (object?)buscar ?? DBNull.Value);
                 command.Parameters.AddWithValue("@RolID", (object?)rolID ?? DBNull.Value);
                 command.Parameters.AddWithValue("@Pagina", pagina);
@@ -72,7 +68,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                     while (dr.Read())
                     {
                         empleados.Add(leerEmpleado(dr));
-                        totalRegistros = dr.GetInt32(11); // 11 TotalRegistros, IGUAL EN TODAS LAS FILAS
+                        totalRegistros = dr.GetInt32(11);
                     }
                 }
             }
@@ -99,11 +95,11 @@ namespace MonkyAsiste.Infrastructure.Repositories
         public int insertarConUsuario(Empleado empleado, string claveHash)
         {
             using (SqlConnection con = context.getConexion())
-            using (SqlTransaction tran = con.BeginTransaction()) // INICIA LA TRANSACCION
+            // Se guarda el empleado y su usuario juntos: si uno falla, no se guarda ninguno
+            using (SqlTransaction tran = con.BeginTransaction())
             {
                 try
                 {
-                    // 1) INSERTAR EL EMPLEADO
                     int empleadoID;
                     using (SqlCommand cmdEmp = new SqlCommand("SP_Empleado_Insertar", con, tran))
                     {
@@ -113,7 +109,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                         cmdEmp.Parameters.AddWithValue("@DNI", empleado.DNI);
                         cmdEmp.Parameters.AddWithValue("@Correo", empleado.Correo);
                         cmdEmp.Parameters.AddWithValue("@Telefono", empleado.Telefono);
-                        cmdEmp.Parameters.AddWithValue("@Foto", DBNull.Value); // SIN FOTO POR AHORA
+                        cmdEmp.Parameters.AddWithValue("@Foto", DBNull.Value);
                         cmdEmp.Parameters.AddWithValue("@RolID", empleado.RolID);
                         cmdEmp.Parameters.AddWithValue("@Licencia",
                             string.IsNullOrEmpty(empleado.Licencia) ? DBNull.Value : empleado.Licencia);
@@ -123,13 +119,12 @@ namespace MonkyAsiste.Infrastructure.Repositories
                         cmdEmp.ExecuteNonQuery();
                         empleadoID = (int)pEmp.Value;
                     }
-                    if (empleadoID == 0) // DNI O CORREO REPETIDO
+                    if (empleadoID == 0)
                     {
                         tran.Rollback();
                         return 0;
                     }
 
-                    // 2) INSERTAR SU USUARIO (EL CORREO DEL EMPLEADO ES SU USUARIO DE LOGIN)
                     int usuarioID;
                     using (SqlCommand cmdUsu = new SqlCommand("SP_Usuario_Insertar", con, tran))
                     {
@@ -143,18 +138,18 @@ namespace MonkyAsiste.Infrastructure.Repositories
                         cmdUsu.ExecuteNonQuery();
                         usuarioID = (int)pUsu.Value;
                     }
-                    if (usuarioID == 0) // EL CORREO YA TENIA CUENTA
+                    if (usuarioID == 0)
                     {
-                        tran.Rollback(); // DESHACE TAMBIEN EL EMPLEADO
+                        tran.Rollback();
                         return 0;
                     }
 
-                    tran.Commit(); // TODO BIEN: SE GUARDAN LAS DOS TABLAS
+                    tran.Commit();
                     return empleadoID;
                 }
                 catch
                 {
-                    tran.Rollback(); // SI ALGO FALLA, NO QUEDA NADA A MEDIAS
+                    tran.Rollback();
                     throw;
                 }
             }
@@ -172,7 +167,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 command.Parameters.AddWithValue("@DNI", empleado.DNI);
                 command.Parameters.AddWithValue("@Correo", empleado.Correo);
                 command.Parameters.AddWithValue("@Telefono", empleado.Telefono);
-                command.Parameters.AddWithValue("@Foto", DBNull.Value); // NULL = CONSERVA LA FOTO ACTUAL
+                command.Parameters.AddWithValue("@Foto", DBNull.Value);
                 command.Parameters.AddWithValue("@RolID", empleado.RolID);
                 command.Parameters.AddWithValue("@Licencia",
                     string.IsNullOrEmpty(empleado.Licencia) ? DBNull.Value : empleado.Licencia);
@@ -183,7 +178,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 {
                     command.ExecuteNonQuery();
                 }
-                catch (SqlException ex) when (ex.Number == 50011) // EL SP LANZA 50011 SI DNI/CORREO SON DE OTRO
+                catch (SqlException ex) when (ex.Number == 50011)
                 {
                     return -1;
                 }

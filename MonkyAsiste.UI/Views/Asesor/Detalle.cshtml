@@ -20,13 +20,20 @@
             {
                 <a class="btn btn-claro" asp-action="Editar" asp-route-id="@r.ReservaID">Editar</a>
             }
-            @if (Model.PuedeConfirmar)
-            {
-                <form method="post" asp-action="Confirmar" asp-route-id="@r.ReservaID">
-                    <button type="submit" class="btn">Confirmar reserva</button>
-                </form>
-            }
         </div>
+    }
+
+    @* El asesor puede ajustar la duración antes de confirmar (a mano o con el mapa) *@
+    @if (Model.PuedeConfirmar)
+    {
+        <form method="post" asp-action="Confirmar" asp-route-id="@r.ReservaID">
+            <input type="hidden" id="Origen" value="@r.Origen" />
+            <input type="hidden" id="Destino" value="@r.Destino" />
+            <div class="form-grid">
+                <partial name="_DuracionEstimada" model="new ReservaFormViewModel { DuracionEstimadaMin = r.DuracionEstimadaMin }" />
+            </div>
+            <button type="submit" class="btn">Confirmar reserva</button>
+        </form>
     }
 </div>
 

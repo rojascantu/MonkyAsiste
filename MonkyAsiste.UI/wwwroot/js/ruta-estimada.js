@@ -1,6 +1,4 @@
-// SUGIERE LA DURACION ESTIMADA DEL SERVICIO A PARTIR DE LAS DIRECCIONES (OpenStreetMap, SIN CLAVE NI COSTO)
-//  - Nominatim: convierte la direccion escrita en coordenadas (el asesor elige entre las coincidencias)
-//  - OSRM: calcula la ruta en auto entre A y B
+// Calcula la duración del viaje usando el mapa (origen y destino)
 (function () {
     var $ = function (id) { return document.getElementById(id); };
     var duracion = $('DuracionEstimadaMin'), origen = $('Origen'), destino = $('Destino');
@@ -10,13 +8,11 @@
     var selO = $('rutaSelOrigen'), selD = $('rutaSelDestino');
     var manual = $('rutaManual'), manualCaja = $('rutaManualCaja');
 
-    // AJUSTES DE LA ESTIMACION (LIMA): TRAFICO Y TIEMPO PARA AYUDAR A SUBIR Y BAJAR AL PASAJERO
     var FACTOR_TRAFICO = 1.5, MIN_AYUDA = 20, MIN_TOTAL = 30, MAX_TOTAL = 720;
     var ultimaBusqueda = 0;
 
     function esperar(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-    // NOMINATIM PIDE MAXIMO 1 CONSULTA POR SEGUNDO
     async function buscar(texto) {
         var espera = 1100 - (Date.now() - ultimaBusqueda);
         if (espera > 0) { await esperar(espera); }
@@ -57,7 +53,7 @@
         total = Math.min(MAX_TOTAL, Math.max(MIN_TOTAL, total));
 
         duracion.value = total;
-        duracion.readOnly = true;          // SUGERIDA: SE PUEDE CAMBIAR MARCANDO LA CASILLA
+        duracion.readOnly = true;
         manual.checked = false;
         manualCaja.hidden = false;
         resumen.textContent = 'Ruta de ' + km.toFixed(1) + ' km: viaje ≈ ' + Math.round(min) + ' min sin tráfico (≈ ' +
@@ -92,14 +88,12 @@
     }
 
     btn.onclick = calcular;
-    // SI EL ASESOR ELIGE OTRA COINCIDENCIA, SE RECALCULA
     [selO, selD].forEach(function (s) {
         s.onchange = async function () {
             try { await calcularRuta(); } catch (e) { permitirManual('No se pudo calcular la ruta. Ingrese la duración a mano.'); }
         };
     });
     manual.onchange = function () { duracion.readOnly = !manual.checked; if (manual.checked) { duracion.focus(); } };
-    // SI CAMBIA LA DIRECCION, LA SUGERENCIA YA NO APLICA
     [origen, destino].forEach(function (i) {
         i.addEventListener('input', function () {
             if (!opciones.hidden) { resumen.textContent = 'Cambió una dirección: pulse «Calcular con el mapa» para actualizar la duración.'; }

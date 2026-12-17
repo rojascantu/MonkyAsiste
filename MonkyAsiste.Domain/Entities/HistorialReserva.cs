@@ -4,9 +4,9 @@ namespace MonkyAsiste.Domain.Entities
     {
         public int HistorialID { get; set; }
         public int ReservaID { get; set; }
-        public string EstadoAnterior { get; set; } = "";   // VACIO EN EL PRIMER REGISTRO
+        public string EstadoAnterior { get; set; } = "";
         public string EstadoNuevo { get; set; } = "";
-        public string UsuarioNombre { get; set; } = "";    // QUIEN HIZO EL CAMBIO
+        public string UsuarioNombre { get; set; } = "";
         public DateTime FechaCambio { get; set; }
         public string Observacion { get; set; } = "";
     }

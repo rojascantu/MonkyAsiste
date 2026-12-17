@@ -9,7 +9,7 @@ namespace MonkyAsiste.Domain.Entities
         public string EmergenciaTelefono { get; set; } = "";
         public DateTime? LicenciaVence { get; set; }
         public bool TieneFoto { get; set; }
-        public bool Completo { get; set; }      // TIENE TODOS LOS DATOS
-        public bool Habilitado { get; set; }    // COMPLETO Y LICENCIA VIGENTE (PUEDE RECIBIR SERVICIOS)
+        public bool Completo { get; set; }
+        public bool Habilitado { get; set; }
     }
 }

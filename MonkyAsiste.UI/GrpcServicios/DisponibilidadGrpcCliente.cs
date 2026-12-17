@@ -5,20 +5,19 @@ using MonkyAsiste.UI.Models;
 
 namespace MonkyAsiste.UI.GrpcServicios
 {
-    // LO QUE DEVUELVE EL CLIENTE A LOS CONTROLADORES: LISTAS YA CONVERTIDAS A ENTIDADES
     public class DisponibilidadResultado
     {
         public List<Empleado> Conductores { get; set; } = new List<Empleado>();
         public List<Vehiculo> Vehiculos { get; set; } = new List<Vehiculo>();
-        public string Error { get; set; } = "";   // "" = TODO BIEN
+        public string Error { get; set; } = "";
     }
 
-    // CLIENTE gRPC: LLAMA AL SERVICIO POR RED (HTTP/2) Y ENTREGA ENTIDADES A LA VISTA
+    // Pide la disponibilidad; el modo "Directo" sirve de respaldo si el hosting no soporta gRPC
     public class DisponibilidadGrpcCliente
     {
         private readonly Disponibilidad.DisponibilidadClient cliente;
         private readonly string clave;
-        private readonly string modo;   // "Red" = llamada gRPC real | "Directo" = sin gRPC (respaldo, ej. Azure)
+        private readonly string modo;
         private readonly EmpleadoModel empleadoModel;
         private readonly VehiculoModel vehiculoModel;
         public DisponibilidadGrpcCliente(Disponibilidad.DisponibilidadClient cliente, IConfiguration config,
@@ -36,7 +35,6 @@ namespace MonkyAsiste.UI.GrpcServicios
         {
             DisponibilidadResultado res = new DisponibilidadResultado();
 
-            // RESPALDO: SI EL HOSPEDAJE NO ADMITE gRPC (EJ. PLAN DE AZURE SIN HTTP/2), SE CONSULTA DIRECTO
             if (modo == "Directo")
             {
                 res.Conductores = empleadoModel.conductoresDisponibles(fecha, hora, duracionMin, excluirReservaID);
@@ -53,7 +51,6 @@ namespace MonkyAsiste.UI.GrpcServicios
             req.Pasajeros = pasajeros;
             req.ExcluirReservaId = excluirReservaID ?? 0;
 
-            // LA CLAVE VIAJA EN LOS METADATOS (CABECERAS) DE LA LLAMADA
             Metadata cabeceras = new Metadata();
             cabeceras.Add("x-api-key", clave);
 
@@ -88,8 +85,7 @@ namespace MonkyAsiste.UI.GrpcServicios
             }
             catch (RpcException ex)
             {
-                // Unavailable = NO SE PUDO CONECTAR (URL, HTTP/2 O CERTIFICADO)
-                res.Error = "No se pudo consultar la disponibilidad por gRPC (" + ex.StatusCode + "): " + ex.Status.Detail;
+                res.Error = "No se pudo consultar la disponibilidad. Intente nuevamente en unos minutos.";
             }
             return res;
         }

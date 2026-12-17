@@ -18,7 +18,7 @@ namespace MonkyAsiste.UI.Controllers
         [HttpGet]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public IActionResult Login()
-        {   // SI YA INICIO SESION, LO MANDAMOS A SU PANEL
+        {
             if (User.Identity != null && User.Identity.IsAuthenticated)
                 return redirigirSegunRol(User.FindFirst(ClaimTypes.Role)?.Value);
             return View();
@@ -37,12 +37,12 @@ namespace MonkyAsiste.UI.Controllers
 
             var usuario = usuarioModel.validarLogin(correo.Trim(), clave);
             if (usuario == null)
-            {   // MENSAJE GENERICO: no revela si el correo existe
+            {
                 TempData["Error"] = "Correo o clave incorrectos";
                 return RedirectToAction("Login");
             }
 
-            // DATOS QUE VIAJAN EN LA COOKIE (CLAIMS)
+            // Datos del usuario que quedan en la sesión (según su rol ve un panel u otro)
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, usuario.UsuarioID.ToString()),
@@ -74,7 +74,6 @@ namespace MonkyAsiste.UI.Controllers
             return View();
         }
 
-        // CADA ROL TIENE SU PROPIO PANEL
         private IActionResult redirigirSegunRol(string? rol)
         {
             switch (rol)

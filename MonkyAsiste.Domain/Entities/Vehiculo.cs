@@ -7,10 +7,10 @@ namespace MonkyAsiste.Domain.Entities
         public string Marca { get; set; } = "";
         public string Modelo { get; set; } = "";
         public int Anio { get; set; }
-        public int Capacidad { get; set; }              // PASAJEROS
+        public int Capacidad { get; set; }
         public bool AdaptadoSillaRuedas { get; set; }
         public bool TieneRampa { get; set; }
         public bool TieneAnclajes { get; set; }
-        public string Estado { get; set; } = "";        // Disponible / En servicio / En mantenimiento / Inactivo
+        public string Estado { get; set; } = "";
     }
 }

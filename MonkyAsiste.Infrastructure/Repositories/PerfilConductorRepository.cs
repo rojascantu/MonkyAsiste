@@ -14,8 +14,6 @@ namespace MonkyAsiste.Infrastructure.Repositories
             this.context = context;
         }
 
-        // ORDEN: 0 EmpleadoID, 1 Idiomas, 2 Preferencias, 3 EmergenciaNombre, 4 EmergenciaTelefono,
-        //        5 LicenciaVence, 6 TieneFoto, 7 Completo, 8 Habilitado
         public PerfilConductor obtener(int empleadoID)
         {
             PerfilConductor perfil = new PerfilConductor();

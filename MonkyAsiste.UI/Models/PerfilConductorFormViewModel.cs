@@ -20,12 +20,10 @@ namespace MonkyAsiste.UI.Models
         public string EmergenciaTelefono { get; set; } = "";
         public DateTime? LicenciaVence { get; set; }
 
-        // SOLO LECTURA (VIENEN DE LA BD)
         public bool TieneFoto { get; set; }
         public bool Completo { get; set; }
         public bool Habilitado { get; set; }
 
-        // DE LA BD AL FORMULARIO: LO QUE COINCIDE CON UNA OPCION SE MARCA, EL RESTO VA A "OTROS"
         public static PerfilConductorFormViewModel desdePerfil(PerfilConductor p)
         {
             var vm = new PerfilConductorFormViewModel();
@@ -43,7 +41,6 @@ namespace MonkyAsiste.UI.Models
             return vm;
         }
 
-        // DEL FORMULARIO A LA ENTIDAD (EL EmpleadoID SIEMPRE SALE DE LA SESION)
         public PerfilConductor aPerfil(int empleadoID)
         {
             var p = new PerfilConductor();

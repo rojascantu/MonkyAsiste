@@ -48,14 +48,12 @@ namespace MonkyAsiste.Application.Services
 
         public bool cambiarEstado(int vehiculoID, string estado)
         {
-            // SOLO SE ACEPTAN LOS ESTADOS QUE EXISTEN EN LA BD
             if (estado != "Disponible" && estado != "En servicio" &&
                 estado != "En mantenimiento" && estado != "Inactivo")
                 return false;
             return vehiculoRepo.cambiarEstado(vehiculoID, estado);
         }
 
-        // PLACA SIEMPRE EN MAYUSCULAS Y SIN ESPACIOS SOBRANTES
         private void limpiar(Vehiculo v)
         {
             v.Placa = v.Placa.Trim().ToUpper();

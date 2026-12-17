@@ -9,19 +9,17 @@ namespace MonkyAsiste.UI.Hubs
     public class ChatHistorialVM
     {
         public List<ChatArchivado> Chats { get; set; } = new();
-        public bool VerHistorial { get; set; }   // PESTAÑA SELECCIONADA
+        public bool VerHistorial { get; set; }
         public string? Id { get; set; }
         public List<MensajeArchivado> Mensajes { get; set; } = new();
     }
 
-    // GUARDA EL HISTORIAL DEL CHAT WEB EN LA BD (ADEMAS DE LA MEMORIA). SI LA BD FALLA, EL CHAT SIGUE FUNCIONANDO
     public class ChatWebArchivo
     {
         private readonly IConfiguration config;
         private readonly ILogger<ChatWebArchivo> log;
         public ChatWebArchivo(IConfiguration config, ILogger<ChatWebArchivo> log) { this.config = config; this.log = log; }
 
-        // ---------- ESCRITURA (EN SEGUNDO PLANO, NO RETRASA EL CHAT) ----------
         public void crear(string id, string nombre) =>
             guardar("SP_ChatWeb_Crear", c => { c.Parameters.AddWithValue("@ChatID", id); c.Parameters.AddWithValue("@Nombre", nombre); });
 
@@ -52,7 +50,6 @@ namespace MonkyAsiste.UI.Hubs
             });
         }
 
-        // ---------- LECTURA (PARA LA PAGINA DE HISTORIAL) ----------
         public List<ChatArchivado> listar()
         {
             var lista = new List<ChatArchivado>();

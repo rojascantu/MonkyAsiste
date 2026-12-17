@@ -1,7 +1,6 @@
 @using MonkyAsiste.Domain.Entities
 @model Reserva
 @{
-    // DATOS DE LA RESERVA (LOS USAN EL DETALLE DEL ASESOR Y EL DEL ADMINISTRADOR)
     Reserva r = Model;
     bool sinAsignar = r.ConductorID == 0;
 }

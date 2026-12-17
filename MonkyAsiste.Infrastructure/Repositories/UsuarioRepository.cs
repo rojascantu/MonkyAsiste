@@ -25,7 +25,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 using (SqlDataReader dr = command.ExecuteReader())
                 {
                     if (dr.Read())
-                    {   // ORDEN: 0 UsuarioID, 1 Correo, 2 Clave, 3 EmpleadoID, 4 RolNombre, 5 NombreCompleto
+                    {
                         usuario = new Usuario();
                         usuario.UsuarioID = dr.GetInt32(0);
                         usuario.Correo = dr.GetString(1);

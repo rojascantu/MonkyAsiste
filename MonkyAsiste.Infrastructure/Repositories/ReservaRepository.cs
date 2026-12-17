@@ -6,6 +6,7 @@ using System.Data;
 
 namespace MonkyAsiste.Infrastructure.Repositories
 {
+    // Aquí se llaman los procedimientos almacenados de las reservas
     public class ReservaRepository : IReserva
     {
         private readonly AppDbContext context;
@@ -24,7 +25,6 @@ namespace MonkyAsiste.Infrastructure.Repositories
             {
                 command.CommandType = CommandType.StoredProcedure;
                 command.Parameters.AddWithValue("@Estado", (object?)estado ?? DBNull.Value);
-                // LA FECHA SE ENVIA COMO DATE (SIN HORA)
                 SqlParameter pFecha = command.Parameters.Add("@Fecha", SqlDbType.Date);
                 pFecha.Value = fecha.HasValue ? fecha.Value.Date : DBNull.Value;
                 command.Parameters.AddWithValue("@Buscar", (object?)buscar ?? DBNull.Value);
@@ -34,18 +34,15 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 using (SqlDataReader dr = command.ExecuteReader())
                 {
                     while (dr.Read())
-                    {   // ORDEN: 0 ReservaID, 1 PasajeroNombre, 2 PasajeroTelefono, 3 CanalSolicitud, 4 TipoServicio,
-                        //        5 FechaServicio, 6 HoraServicio, 7 Origen, 8 Destino, 9 Estado,
-                        //        10 ConductorID, 11 ConductorNombre, 12 VehiculoID, 13 VehiculoPlaca,
-                        //        14 AsesorNombre, 15 TotalRegistros
+                    {
                         Reserva r = new Reserva();
                         r.ReservaID = dr.GetInt32(0);
                         r.PasajeroNombre = dr.GetString(1);
                         r.PasajeroTelefono = dr.GetString(2);
                         r.CanalSolicitud = dr.GetString(3);
                         r.TipoServicio = dr.GetString(4);
-                        r.FechaServicio = dr.GetDateTime(5);   // DATE
-                        r.HoraServicio = dr.GetTimeSpan(6);    // TIME
+                        r.FechaServicio = dr.GetDateTime(5);
+                        r.HoraServicio = dr.GetTimeSpan(6);
                         r.Origen = dr.GetString(7);
                         r.Destino = dr.GetString(8);
                         r.Estado = dr.GetString(9);
@@ -62,7 +59,6 @@ namespace MonkyAsiste.Infrastructure.Repositories
             return reservas;
         }
 
-        // AGREGA LOS PARAMETROS QUE COMPARTEN SP_Reserva_Insertar Y SP_Reserva_Actualizar
         private void cargarParametros(SqlCommand command, Reserva reserva)
         {
             command.Parameters.AddWithValue("@PasajeroNombre", reserva.PasajeroNombre);
@@ -86,7 +82,6 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 string.IsNullOrEmpty(reserva.Observaciones) ? DBNull.Value : reserva.Observaciones);
         }
 
-        // LOS SP LANZAN ERRORES PROPIOS (THROW 5xxxx). ESOS SE MUESTRAN AL USUARIO; LOS DEMAS SE DEJAN SUBIR
         private bool esReglaDeNegocio(SqlException ex)
         {
             return ex.Number >= 50000 && ex.Number <= 50999;
@@ -107,7 +102,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 {
                     command.ExecuteNonQuery();
                 }
-                catch (SqlException ex) when (ex.Number == 50031) // EL SP LANZA 50031 SI LA FECHA YA PASO
+                catch (SqlException ex) when (ex.Number == 50031)
                 {
                     return -1;
                 }
@@ -126,12 +121,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 using (SqlDataReader dr = command.ExecuteReader())
                 {
                     if (dr.Read())
-                    {   // ORDEN: 0 ReservaID, 1 PasajeroNombre, 2 PasajeroTelefono, 3 CanalSolicitud, 4 TipoServicio,
-                        //        5 FechaServicio, 6 HoraServicio, 7 DuracionEstimadaMin (smallint), 8 Origen, 9 Destino,
-                        //        10 TipoApoyo, 11 UsaSillaRuedas, 12 UsaMuletas, 13 UsaAndador, 14 RequiereRampa,
-                        //        15 RequiereAyudaAbordaje, 16 CantAcompanantes (tinyint), 17 Observaciones, 18 AsesorID,
-                        //        19 AsesorNombre, 20 ConductorID, 21 ConductorNombre, 22 VehiculoID, 23 VehiculoPlaca,
-                        //        24 Estado, 25 FechaRegistro
+                    {
                         r = new Reserva();
                         r.ReservaID = dr.GetInt32(0);
                         r.PasajeroNombre = dr.GetString(1);
@@ -179,7 +169,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 {
                     command.ExecuteNonQuery();
                 }
-                catch (SqlException ex) when (esReglaDeNegocio(ex))   // 50031 FECHA PASADA, 50032 NO ESTA PENDIENTE
+                catch (SqlException ex) when (esReglaDeNegocio(ex))
                 {
                     return ex.Message;
                 }
@@ -201,7 +191,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 {
                     command.ExecuteNonQuery();
                 }
-                catch (SqlException ex) when (esReglaDeNegocio(ex))   // 50050 NO EXISTE, 50051 CAMBIO NO PERMITIDO
+                catch (SqlException ex) when (esReglaDeNegocio(ex))
                 {
                     return ex.Message;
                 }
@@ -223,7 +213,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 {
                     command.ExecuteNonQuery();
                 }
-                catch (SqlException ex) when (esReglaDeNegocio(ex))   // 50040 A 50048: ESTADO, ACCESIBILIDAD, CAPACIDAD, HORARIO
+                catch (SqlException ex) when (esReglaDeNegocio(ex))
                 {
                     return ex.Message;
                 }
@@ -242,7 +232,7 @@ namespace MonkyAsiste.Infrastructure.Repositories
                 using (SqlDataReader dr = command.ExecuteReader())
                 {
                     while (dr.Read())
-                        totales[dr.GetString(0)] = dr.GetInt32(1);   // 0 Estado, 1 Total
+                        totales[dr.GetString(0)] = dr.GetInt32(1);
                 }
             }
             return totales;

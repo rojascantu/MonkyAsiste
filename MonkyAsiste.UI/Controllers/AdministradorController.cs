@@ -5,6 +5,7 @@ using MonkyAsiste.UI.Models;
 
 namespace MonkyAsiste.UI.Controllers
 {
+    // El administrador gestiona al personal y consulta reservas e historial
     [Authorize(Roles = "Administrador")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public class AdministradorController : Controller
@@ -22,15 +23,12 @@ namespace MonkyAsiste.UI.Controllers
             this.rolModel = rolModel;
         }
 
-        // ---------- INICIO: TOTAL DE RESERVAS POR ESTADO ----------
         public IActionResult Index()
         {
-            ViewBag.Totales = reservaModel.resumen(null);   // null = TODOS LOS CONDUCTORES
+            ViewBag.Totales = reservaModel.resumen(null);
             return View();
         }
 
-        // ---------- RESERVAS (SOLO CONSULTA) ----------
-        // GET: /Administrador/Reservas?estado=...&fecha=...&buscar=...&pagina=...
         public IActionResult Reservas(string? estado, DateTime? fecha, string? buscar, int pagina = 1)
         {
             if (estado != null && !ReservasViewModel.Estados.Contains(estado))
@@ -48,7 +46,6 @@ namespace MonkyAsiste.UI.Controllers
             return View(vm);
         }
 
-        // GET: /Administrador/Detalle/5  (DATOS + HISTORIAL, SIN BOTONES DE GESTION)
         [HttpGet]
         public IActionResult Detalle(int id)
         {
@@ -64,8 +61,6 @@ namespace MonkyAsiste.UI.Controllers
             return View(vm);
         }
 
-        // ---------- HISTORIAL (BUSCA POR N.º DE RESERVA) ----------
-        // GET: /Administrador/Historial?reservaID=5
         [HttpGet]
         public IActionResult Historial(int? reservaID)
         {
@@ -80,7 +75,6 @@ namespace MonkyAsiste.UI.Controllers
             return View(vm);
         }
 
-        // GET: /Administrador/Personal?buscar=...&rolID=...&pagina=...
         public IActionResult Personal(string? buscar, int? rolID, int pagina = 1)
         {
             PersonalViewModel vm = new PersonalViewModel();
@@ -95,7 +89,6 @@ namespace MonkyAsiste.UI.Controllers
             return View(vm);
         }
 
-        // ---------- NUEVO EMPLEADO ----------
         [HttpGet]
         public IActionResult Nuevo()
         {
@@ -113,7 +106,6 @@ namespace MonkyAsiste.UI.Controllers
             if (!ModelState.IsValid)
                 return View("Formulario", vm);
 
-            // REGISTRA EMPLEADO + USUARIO (TRANSACCION EN EL REPOSITORIO)
             int id = empleadoModel.insertar(aEntidad(vm), vm.Clave!);
             if (id == 0)
             {
@@ -125,7 +117,6 @@ namespace MonkyAsiste.UI.Controllers
             return RedirectToAction("Personal");
         }
 
-        // ---------- EDITAR EMPLEADO ----------
         [HttpGet]
         public IActionResult Editar(int id)
         {
@@ -160,14 +151,12 @@ namespace MonkyAsiste.UI.Controllers
                 return RedirectToAction("Personal");
             }
 
-            // EL CORREO ES EL USUARIO DE LOGIN: NO SE PUEDE CAMBIAR AQUI
             ModelState.Remove(nameof(vm.Correo));
             vm.Correo = actual.Correo;
 
             vm.Roles = rolModel.listar();
             validarReglas(vm, false);
 
-            // EL ADMINISTRADOR NO PUEDE QUITARSE SU PROPIO ROL (SE QUEDARIA SIN ACCESO)
             if (vm.EmpleadoID.ToString() == miEmpleadoID() && !esRol(vm.RolID, vm.Roles, "Administrador"))
                 ModelState.AddModelError("RolID", "No puede quitarse su propio rol de Administrador.");
 
@@ -190,7 +179,6 @@ namespace MonkyAsiste.UI.Controllers
             return RedirectToAction("Personal");
         }
 
-        // ---------- ACTIVAR / DESACTIVAR ----------
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult CambiarEstado(int id, string estado)
@@ -208,7 +196,6 @@ namespace MonkyAsiste.UI.Controllers
             return RedirectToAction("Personal");
         }
 
-        // ---------- METODOS AUXILIARES ----------
         private string miEmpleadoID()
         {
             return User.FindFirst("EmpleadoID")?.Value ?? "";
@@ -219,7 +206,6 @@ namespace MonkyAsiste.UI.Controllers
             return roles.Any(r => r.RolID == rolID && r.Nombre == nombre);
         }
 
-        // REGLAS QUE NO SE PUEDEN PONER CON ATRIBUTOS
         private void validarReglas(EmpleadoFormViewModel vm, bool esNuevo)
         {
             if (esRol(vm.RolID, vm.Roles, "Conductor"))
@@ -229,7 +215,7 @@ namespace MonkyAsiste.UI.Controllers
             }
             else
             {
-                vm.Licencia = null; // SOLO LOS CONDUCTORES TIENEN LICENCIA
+                vm.Licencia = null;
             }
 
             if (esNuevo && (string.IsNullOrWhiteSpace(vm.Clave) || vm.Clave.Length < 6))

@@ -11,10 +11,8 @@ namespace MonkyAsiste.UI.Hubs
         public List<MensajeWeb> Mensajes { get; set; } = new();
     }
 
-    // CHATS DE LA WEB EN MEMORIA: SE PIERDEN AL REINICIAR LA APP
     public static class ChatWebMemoria
     {
-        // MINUTOS SIN MENSAJES PARA CERRAR EL CHAT AUTOMATICAMENTE
         public static readonly TimeSpan Limite = TimeSpan.FromMinutes(10);
 
         private static readonly object candado = new();
@@ -24,7 +22,6 @@ namespace MonkyAsiste.UI.Hubs
         {
             lock (candado)
             {
-                // SE BORRAN LOS INACTIVOS (2 HORAS) Y, SI HAY 100, EL MAS ANTIGUO
                 foreach (var c in chats.Values.Where(c => c.Actividad < DateTime.UtcNow.AddHours(-2)).ToList())
                     chats.Remove(c.Id);
                 if (chats.Count >= 100)
@@ -36,7 +33,6 @@ namespace MonkyAsiste.UI.Hubs
             }
         }
 
-        // DEVUELVE UNA COPIA (O null SI NO EXISTE)
         public static ConversacionWeb? obtener(string id)
         {
             lock (candado)
@@ -57,7 +53,6 @@ namespace MonkyAsiste.UI.Hubs
             }
         }
 
-        // DEVUELVE true SOLO SI EL CHAT ESTABA ABIERTO
         public static bool cerrar(string id)
         {
             lock (candado)
@@ -85,7 +80,6 @@ namespace MonkyAsiste.UI.Hubs
             }
         }
 
-        // CHATS ABIERTOS CUYO ULTIMO MENSAJE ES DEL VISITANTE (ESPERAN RESPUESTA DEL ASESOR)
         public static int sinResponder()
         {
             lock (candado)

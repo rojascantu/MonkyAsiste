@@ -2,7 +2,6 @@ using MonkyAsiste.Domain.Entities;
 
 namespace MonkyAsiste.UI.DTO
 {
-    // NO SE EXPONEN DNI NI CORREO: LA API SOLO DEVUELVE LO NECESARIO PARA OPERAR
     public class ConductorDto
     {
         public int EmpleadoID { get; set; }

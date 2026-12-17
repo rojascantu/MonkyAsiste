@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Cliente de prueba - Web API MonkyAsiste</title>
+    <title>MonkyAsiste - Panel de la API</title>
     <style>
         body { font-family: "Segoe UI", Arial, sans-serif; background: #f2f6fa; color: #1f2d3d; margin: 0; padding: 16px; }
         h1 { color: #0b4f6c; font-size: 22px; }
@@ -21,7 +21,7 @@
     </style>
 </head>
 <body>
-    <h1>Cliente de prueba · Web API MonkyAsiste</h1>
+    <h1>MonkyAsiste · Panel de la API</h1>
 
     <section>
         <h2>Conexión</h2>
@@ -96,7 +96,6 @@
     function valor(id) { return document.getElementById(id).value; }
     function marcado(id) { return document.getElementById(id).checked; }
 
-    // LLAMADA GENERICA A LA API: fetch + JSON. credentials:"include" ENVIA LA COOKIE DE SESION
     async function llamar(metodo, ruta, cuerpo) {
         var opciones = { method: metodo, credentials: "include", headers: {} };
         if (cuerpo) {

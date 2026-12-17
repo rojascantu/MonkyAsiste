@@ -1,4 +1,3 @@
-@* CHAT INTERNO: SE MUESTRA SOLO CON EL SERVICIO Asignada O En curso. MODELO = ReservaID *@
 @model int
 <div class="tarjeta" style="margin-top:16px">
     <h3 class="subtitulo-form" style="margin-top:0">Chat con @(User.IsInRole("Conductor") ? "el asesor" : "el conductor")</h3>

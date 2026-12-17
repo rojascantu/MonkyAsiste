@@ -1,6 +1,5 @@
 namespace MonkyAsiste.UI.DTO
 {
-    // RESPUESTA DE LOS LISTADOS: LOS DATOS DE LA PAGINA + LOS TOTALES PARA PAGINAR
     public class PaginaDto<T>
     {
         public int Total { get; set; }

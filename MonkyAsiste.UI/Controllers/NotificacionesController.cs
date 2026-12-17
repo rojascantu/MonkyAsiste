@@ -6,8 +6,7 @@ using System.Security.Claims;
 
 namespace MonkyAsiste.UI.Controllers
 {
-    // PENDIENTES DEL USUARIO (PARA LOS PUNTOS DEL MENU). SE CALCULAN CON EL ESTADO ACTUAL, ASI QUE
-    // TAMBIEN SIRVEN SI EL USUARIO ESTUVO FUERA DE LA PAGINA CUANDO OCURRIO EL EVENTO
+    // Cuenta lo pendiente para mostrar los puntitos del menú
     [Authorize]
     public class NotificacionesController : Controller
     {
@@ -19,7 +18,6 @@ namespace MonkyAsiste.UI.Controllers
             this.perfilModel = perfilModel;
         }
 
-        // La página llama aquí mientras la persona usa la app, para que su sesión siga activa
         [HttpGet]
         public IActionResult Activo() => NoContent();
 
@@ -33,13 +31,13 @@ namespace MonkyAsiste.UI.Controllers
             {
                 if (rol == "Asesor" || rol == "Administrador")
                 {
-                    chatWeb = ChatWebMemoria.sinResponder();                         // CHATS WEB ESPERANDO RESPUESTA
-                    reservaModel.listar("Pendiente", null, null, null, 1, 1, out pendientes);   // RESERVAS POR CONFIRMAR
+                    chatWeb = ChatWebMemoria.sinResponder();
+                    reservaModel.listar("Pendiente", null, null, null, 1, 1, out pendientes);
                 }
                 else if (rol == "Conductor")
                 {
-                    reservaModel.listar("Asignada", null, null, empleadoID, 1, 1, out asignados); // SERVICIOS NUEVOS
-                    perfil = perfilModel.obtener(empleadoID).Habilitado ? 0 : 1;                    // PERFIL POR COMPLETAR
+                    reservaModel.listar("Asignada", null, null, empleadoID, 1, 1, out asignados);
+                    perfil = perfilModel.obtener(empleadoID).Habilitado ? 0 : 1;
                 }
             }
             catch { /* SI LA BD FALLA, LOS PUNTOS SE MUESTRAN EN CERO */ }

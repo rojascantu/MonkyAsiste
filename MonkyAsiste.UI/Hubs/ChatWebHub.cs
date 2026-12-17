@@ -5,22 +5,20 @@ using System.Security.Claims;
 
 namespace MonkyAsiste.UI.Hubs
 {
-    // HUB PUBLICO: EL VISITANTE ENTRA SIN SESION. LOS METODOS DEL ASESOR EXIGEN ROL
+    // Chat de la página pública entre el visitante y el asesor
     public class ChatWebHub : Hub
     {
         public const string Asesores = "asesores-web";
         private const string Roles = "Asesor,Administrador";
         private readonly IHubContext<MonkyHub> interno;
-        private readonly ChatWebArchivo archivo;   // HISTORIAL EN LA BD
+        private readonly ChatWebArchivo archivo;
         public ChatWebHub(IHubContext<MonkyHub> interno, ChatWebArchivo archivo) { this.interno = interno; this.archivo = archivo; }
 
-        // ---------- VISITANTE ----------
         public async Task<string> Iniciar(string nombre)
         {
             nombre = limpiar(nombre, 60);
             if (nombre.Count(char.IsLetter) < 2)
                 throw new HubException("Escriba su nombre.");
-            // UNA CONEXION NO PUEDE TENER DOS CHATS ABIERTOS NI CAMBIAR DE NOMBRE
             var anterior = ChatWebMemoria.obtener(Context.Items["chat"] as string ?? "");
             if (anterior != null && !anterior.Cerrada)
                 throw new HubException("Ya tiene un chat abierto.");
@@ -60,7 +58,6 @@ namespace MonkyAsiste.UI.Hubs
                 new { tipo = "chat", titulo = "Chat web: " + c.Nombre, texto = m.Texto, reservaID = -1 });
         }
 
-        // ---------- ASESOR ----------
         [Authorize(Roles = Roles)]
         public async Task<object> Entrar()
         {
@@ -88,7 +85,6 @@ namespace MonkyAsiste.UI.Hubs
             await publicar(id, Context.User?.FindFirst(ClaimTypes.Name)?.Value ?? "Asesor", true, texto);
         }
 
-        // ---------- AUXILIARES ----------
         private async Task cerrarChat(string id)
         {
             if (!ChatWebMemoria.cerrar(id)) return;

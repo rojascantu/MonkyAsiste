@@ -1,6 +1,5 @@
 namespace MonkyAsiste.UI.DTO
 {
-    // RESPUESTA DE GET /disponibilidad: LO QUE ESTA LIBRE EN ESE HORARIO
     public class DisponibilidadDto
     {
         public string Fecha { get; set; } = "";

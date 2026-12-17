@@ -8,7 +8,7 @@ using MonkyAsiste.UI.Models;
 
 namespace MonkyAsiste.UI.Controllers
 {
-    // PAGINA PUBLICA (LANDING): NO REQUIERE INICIAR SESION
+    // Página principal que ve cualquier visitante
     [AllowAnonymous]
     public class HomeController : Controller
     {
@@ -27,7 +27,6 @@ namespace MonkyAsiste.UI.Controllers
 
         public IActionResult Index()
         {
-            // EL NUMERO SE CAMBIA EN appsettings.json O EN LAS VARIABLES DE ENTORNO DE AZURE
             ViewBag.WhatsApp = configuration["Contacto:WhatsApp"] ?? "";
             return View();
         }
@@ -44,7 +43,6 @@ namespace MonkyAsiste.UI.Controllers
             if (!ReservaFormViewModel.TiposServicio.Contains(vm.TipoServicio))
                 return fallo("Tipo de servicio no válido.");
 
-            // HORA DE LIMA (UTC-5, SIN HORARIO DE VERANO), SIN IMPORTAR DONDE ESTE EL SERVIDOR
             DateTime ahora = HoraLima.Ahora;
             if (vm.Fecha!.Value.Date + vm.Hora!.Value <= ahora)
                 return fallo("La fecha y hora deben ser posteriores a este momento.");
@@ -63,7 +61,7 @@ namespace MonkyAsiste.UI.Controllers
                 HoraServicio = vm.Hora.Value,
                 Origen = vm.Origen.Trim(),
                 Destino = vm.Destino.Trim(),
-                TipoApoyo = vm.Apoyo?.Trim() ?? ""
+                Observaciones = vm.Indicaciones?.Trim() ?? ""
             };
 
             int id = reservaModel.insertar(r, usuarioWeb.UsuarioID);

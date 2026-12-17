@@ -13,7 +13,6 @@
 <script>
     (function () {
         var salida = document.getElementById('botRespuesta'), preguntas = [];
-        // MINUSCULAS Y SIN TILDES PARA COMPARAR
         function normal(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
         var noSe = 'No tengo esa respuesta. Puede hablar con un asesor.';
 
@@ -42,7 +41,7 @@
             salida.textContent = mejor ? mejor.respuesta : noSe;
         };
         document.getElementById('botAsesor').onclick = function () {
-            document.getElementById('abrirChat').click();   // ABRE EL CHAT CON ASESOR (PANEL APARTE)
+            document.getElementById('abrirChat').click();
         };
     })();
 </script>

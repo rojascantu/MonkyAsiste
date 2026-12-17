@@ -2,10 +2,8 @@ using MonkyAsiste.Domain.Entities;
 
 namespace MonkyAsiste.UI.Models
 {
-    // DATOS QUE LA VISTA "RESERVAS" NECESITA (LISTA + FILTROS + PAGINACION)
     public class ReservasViewModel
     {
-        // ESTADOS QUE EXISTEN EN LA BD (PARA EL FILTRO)
         public static readonly string[] Estados = { "Pendiente", "Confirmada", "Asignada", "En curso", "Finalizada", "Cancelada" };
 
         public List<Reserva> Reservas { get; set; } = new List<Reserva>();
@@ -18,7 +16,6 @@ namespace MonkyAsiste.UI.Models
 
         public int TotalPaginas => TotalRegistros == 0 ? 1 : (int)Math.Ceiling(TotalRegistros / (double)TamanoPagina);
 
-        // CLASE CSS DE LA ETIQUETA SEGUN EL ESTADO (SE REUTILIZA EN OTRAS VISTAS)
         public static string claseEstado(string estado)
         {
             switch (estado)

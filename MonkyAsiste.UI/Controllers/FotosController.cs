@@ -5,7 +5,7 @@ using System.Security.Claims;
 
 namespace MonkyAsiste.UI.Controllers
 {
-    // ENTREGA LA FOTO DEL CONDUCTOR: ADMINISTRADOR Y ASESOR VEN CUALQUIERA, UN CONDUCTOR SOLO LA SUYA
+    // Muestra la foto del conductor solo a quien tiene permiso
     [Authorize]
     public class FotosController : Controller
     {
@@ -21,7 +21,7 @@ namespace MonkyAsiste.UI.Controllers
 
             byte[]? datos = perfilModel.obtenerFoto(id, out string tipo);
             if (datos == null) return NotFound();
-            Response.Headers["Cache-Control"] = "private, max-age=300";   // LA PAGINA AGREGA ?v= AL CAMBIAR LA FOTO
+            Response.Headers["Cache-Control"] = "private, max-age=300";
             return File(datos, tipo);
         }
     }

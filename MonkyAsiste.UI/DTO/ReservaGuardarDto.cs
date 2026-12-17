@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MonkyAsiste.UI.DTO
 {
-    // DATOS QUE ENVIA EL CLIENTE EN POST (CREAR) Y PUT (ACTUALIZAR)
     public class ReservaGuardarDto
     {
         [Required(ErrorMessage = "El nombre del pasajero es obligatorio.")]
@@ -22,7 +21,6 @@ namespace MonkyAsiste.UI.DTO
         [Required(ErrorMessage = "La fecha es obligatoria (aaaa-mm-dd).")]
         public DateTime? FechaServicio { get; set; }
 
-        // FORMATO "HH:mm", POR EJEMPLO "09:30"
         [Required(ErrorMessage = "La hora es obligatoria (HH:mm).")]
         [RegularExpression(@"^([01]\d|2[0-3]):[0-5]\d$", ErrorMessage = "Hora no válida. Use el formato HH:mm.")]
         public string? HoraServicio { get; set; }

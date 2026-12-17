@@ -6,11 +6,11 @@ using System.Security.Claims;
 
 namespace MonkyAsiste.UI.Hubs
 {
-    // HUB DE SignalR: UNA SOLA CONEXION POR PAGINA. USA LA MISMA COOKIE DE SESION (SOLO USUARIOS LOGUEADOS)
+    // Chat entre asesor y conductor, y avisos en tiempo real
     [Authorize]
     public class MonkyHub : Hub
     {
-        public const string Operadores = "operadores";                 // ASESORES Y ADMINISTRADORES
+        public const string Operadores = "operadores";
         public static string grupoConductor(int empleadoID) { return "conductor-" + empleadoID; }
         private static string grupoChat(int reservaID) { return "chat-" + reservaID; }
 
@@ -20,7 +20,6 @@ namespace MonkyAsiste.UI.Hubs
             this.reservaModel = reservaModel;
         }
 
-        // AL CONECTARSE, CADA USUARIO ENTRA AL GRUPO QUE LE CORRESPONDE SEGUN SU ROL
         public override async Task OnConnectedAsync()
         {
             string rol = rolActual();
@@ -31,8 +30,6 @@ namespace MonkyAsiste.UI.Hubs
             await base.OnConnectedAsync();
         }
 
-        // ---------- CHAT INTERNO ----------
-        // EL CLIENTE LLAMA A ESTE METODO AL ABRIR EL DETALLE DE UNA RESERVA
         public async Task unirseChat(int reservaID)
         {
             validarChat(reservaID);
@@ -59,10 +56,8 @@ namespace MonkyAsiste.UI.Hubs
             m.Hora = HoraLima.Ahora.ToString("HH:mm");
             ChatMemoria.agregar(m);
 
-            // LO RECIBEN TODOS LOS QUE TIENEN ABIERTO EL CHAT DE ESA RESERVA
             await Clients.Group(grupoChat(reservaID)).SendAsync("mensajeChat", m);
 
-            // AVISO A LA OTRA PARTE POR SI NO TIENE EL CHAT ABIERTO
             string destino = m.Rol == "Conductor" ? Operadores : grupoConductor(r.ConductorID);
             await Clients.Group(destino).SendAsync("notificacion", new
             {
@@ -73,8 +68,6 @@ namespace MonkyAsiste.UI.Hubs
             });
         }
 
-        // ---------- METODOS AUXILIARES ----------
-        // EL CHAT SOLO EXISTE MIENTRAS EL SERVICIO ESTA Asignada O En curso, Y SOLO PARA EL ASESOR Y EL CONDUCTOR ASIGNADO
         private Reserva validarChat(int reservaID)
         {
             Reserva? r = reservaModel.obtenerPorID(reservaID);
